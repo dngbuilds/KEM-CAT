@@ -2,9 +2,12 @@
   "expo": {
     "name": "Mướp",
     "slug": "muop",
+    "owner": "dngbuilds",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
+    "updates": { "url": "https://u.expo.dev/1fbeaa8c-90e4-42c4-88b9-c89e066c9a52" },
+    "extra": { "eas": { "projectId": "1fbeaa8c-90e4-42c4-88b9-c89e066c9a52" } },
     "runtimeVersion": { "policy": "sdkVersion" },
     "userInterfaceStyle": "light",
     "backgroundColor": "#FCDDE7",
