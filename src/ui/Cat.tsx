@@ -179,12 +179,12 @@ export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = '
       red.value = withSequence(to(1, 60), withDelay(1100, withTiming(0, { duration: 700 })));
     }
     if (kind === 'ko') {
-      // Lảo đảo, ngã lăn ra, nằm một lúc rồi bật dậy lắc đầu.
+      // Lảo đảo, ngã lăn ra, nằm một chút rồi bật dậy lắc đầu; cả màn khoảng 2 giây, khớp với giờ trong rooms/Home.tsx.
       way.value = -side;
-      tilt.value = withSequence(to(-side * 9, 200), to(side * 11, 260), to(0, 200));
-      fall.value = withDelay(620, withSequence(withTiming(1, { duration: 330, easing: Easing.in(Easing.quad) }), withDelay(1650, withSpring(0, { stiffness: 130, damping: 13 }))));
-      press.value = withDelay(940, withSequence(to(0.1, 70), withSpring(0, { stiffness: 240, damping: 8 })));
-      turnBy.value = withSequence(to(-side * 24, 70), rest(), withDelay(1300, withSequence(to(14, 80), to(-14, 110), to(12, 110), to(-10, 110), to(0, 90))));
+      tilt.value = withSequence(to(-side * 9, 110), to(side * 11, 150), to(0, 90));
+      fall.value = withDelay(350, withSequence(withTiming(1, { duration: 300, easing: Easing.in(Easing.quad) }), withDelay(850, withSpring(0, { stiffness: 130, damping: 13 }))));
+      press.value = withDelay(650, withSequence(to(0.1, 70), withSpring(0, { stiffness: 240, damping: 8 })));
+      turnBy.value = withSequence(to(-side * 24, 70), to(0, 180), withDelay(1350, withSequence(to(14, 80), to(-14, 110), to(12, 110), to(-10, 110), to(0, 90))));
     } else if (kind === 'top') {
       flat.value = withSequence(to(0.3, 70), rest(230, 6));
       press.value = withSequence(withDelay(40, to(0.15, 80)), rest(230, 7));

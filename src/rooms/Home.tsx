@@ -154,7 +154,7 @@ export function Home() {
       case 'ko':
         down.current = true;
         void sfx('slap'); void sfx('dizzy'); fire(X, Y, 'star', 10, 200); act('dizzy', 'o', 6000);
-        next(950, () => { void sfx('thud'); thump(true); next(1700, () => {
+        next(650, () => { void sfx('thud'); thump(true); next(850, () => {
           // Bật dậy cười khanh khách, để bé biết Kem không sao.
           down.current = false; cry('giggle', 4); fire(cx, y + 60 * k, 'heart', 9, 220); act('happy', 'open', 1300, 'up');
         }); });
