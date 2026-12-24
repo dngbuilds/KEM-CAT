@@ -9,8 +9,8 @@ import type { Hit } from '../touch';
 import { useStage } from './stage';
 import { voiceMouth } from './voiceMouth';
 
-export type Eyes = 'open' | 'up' | 'happy' | 'sleep' | 'squint' | 'dizzy';
-export type Mouth = 'smile' | 'open' | 'wide' | 'o' | 'sleep';
+export type Eyes = 'open' | 'up' | 'happy' | 'sleep' | 'squint' | 'dizzy' | 'sad' | 'angry' | 'scared';
+export type Mouth = 'smile' | 'open' | 'wide' | 'o' | 'sleep' | 'frown' | 'wavy' | 'drool';
 export type Pose = 'idle' | 'ear' | 'up' | 'hold';
 /** [lông, vằn, tay], ví dụ mèo đỏ rực khi ăn ớt. */
 export type Fur = [string, string, string];
@@ -30,7 +30,21 @@ const swirl = (cx: number) => {
   const pts = Array.from({ length: 40 }, (_, i) => { const a = i * 0.42, d = 2 + i * 0.56; return `${(cx + d * Math.cos(a)).toFixed(1)} ${(118 + d * Math.sin(a)).toFixed(1)}`; });
   return E(cx, 118, 28, 29, '#FFFFFF') + P(`M${pts.join('L')}`, 'none', '#3B2314', 5);
 };
-const EYES: Record<Eyes, string> = { ...(CAT.eyes as Record<Exclude<Eyes, 'dizzy'>, string>), dizzy: swirl(104) + swirl(196) };
+const BASE = CAT.eyes as Record<'open' | 'up' | 'happy' | 'sleep' | 'squint', string>, BALLS = BASE.open.slice(0, BASE.open.indexOf('<path'));
+const brows = (d: string) => P(d, 'none', '#3B2314', 7);
+const tiny = (x: number) => E(x, 118, 30, 34, '#FFFFFF') + E(x, 120, 8, 10, '#1C130D') + E(x - 3, 116, 3, 3, '#FFFFFF');
+const EYES: Record<Eyes, string> = {
+  ...BASE, dizzy: swirl(104) + swirl(196),
+  sad: BALLS + brows('M72 88Q96 82 122 66M228 88Q204 82 178 66'), angry: BALLS + brows('M70 72L130 94M230 72L170 94'), scared: tiny(104) + tiny(196) + brows('M76 76Q98 58 124 64M224 76Q202 58 176 64'),
+};
+const MOUTHS: Record<Mouth, string> = {
+  ...(CAT.mouths as Record<Exclude<Mouth, 'frown' | 'wavy' | 'drool'>, string>),
+  drool: CAT.mouths.open + P('M174 176C180 186 186 194 186 202C186 214 170 214 170 202C170 194 172 186 174 176Z', '#7CCBF2'),
+  frown: P('M150 160V168M126 192C134 174 166 174 174 192', 'none', '#3B2314', 5), wavy: P('M150 160V168M118 186C126 174 134 174 142 184C150 194 158 194 166 184C172 176 178 176 184 184', 'none', '#3B2314', 5),
+};
+/** Khuôn mặt đứng yên để làm thẻ hình. Khung hình: FACE_VB. */
+export const FACE_VB = '30 4 240 216';
+export const faceArt = (skin: string | undefined, eyes: Eyes, mouth: Mouth) => { const k = SKINS[skin ?? 'hong']; return paint(CAT.head, [k.fur, k.dark, k.arm]) + CAT.muzzle + EYES[eyes] + MOUTHS[mouth] + CAT.nose; };
 // Tai và bàn chân tách riêng để giật, nhấc được.
 const HEAD = CAT.head.match(/<path[^>]*\/>/g)!, SKULL = HEAD.slice(4).join('');
 const FEET2 = CAT.body.match(/<ellipse[^>]*\/>/g)!, TORSO = CAT.body.slice(CAT.body.indexOf('<path'));
@@ -238,7 +252,7 @@ export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = '
           {hit && layer(SLAP(78), redL)}
           {hit && layer(SLAP(222), redR)}
           {layer(EYES[shut ? 'sleep' : eyes])}
-          {layer(CAT.mouths[mouth], mouthRest)}
+          {layer(MOUTHS[mouth], mouthRest)}
           {layer(CAT.mouths.open, mouthOpen, LIP)}
           {layer(L.face)}
           {eyes === 'dizzy' && <Orbit k={k} />}

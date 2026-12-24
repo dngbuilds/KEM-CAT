@@ -46,8 +46,8 @@ export function bathroom(w: number, h: number, cx: number) {
   // Ánh sáng hắt từ trên xuống.
   return b + '<defs><radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>' + E(cx, fy - 260, 300, 330, 'url(#glow)');
 }
-export function bedroom(w: number, h: number, cx: number, by: number) {
-  return R(0, 0, w, h, '#5B5FA8') + R(0, h - 204, w, 204, '#3E3F7C') + windowAt(cx - 80, by - 334, 0.95, true) + E(cx, by + 234, 180, 28, '#5B5FA8')
+export function bedroom(w: number, h: number, cx: number, by: number, night = true) {
+  return R(0, 0, w, h, '#5B5FA8') + R(0, h - 204, w, 204, '#3E3F7C') + windowAt(cx - 80, by - 334, 0.95, night) + E(cx, by + 234, 180, 28, '#5B5FA8')
     + R(cx - 170, by - 150, 340, 240, '#7A4A2B', 36) + R(cx - 150, by - 128, 300, 160, '#8F5A36', 26) + R(cx - 125, by - 70, 250, 110, '#F3EEFF', 40);
 }
 const STAR32 = 'M16 3L20 12L29 13L22 19L24 28L16 23L8 28L10 19L3 13L12 12Z';

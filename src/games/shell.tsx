@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { C } from '../art/draw';
+import { hush, say } from '../audio/say';
 import { sfx } from '../audio/sfx';
+import { REST_MS, voice } from '../audio/voice';
 import { useGame } from '../store';
 import { Cat } from '../ui/Cat';
-import { useSparks } from '../ui/hooks';
+import { useMouth, useSparks } from '../ui/hooks';
 import { Btn, Icon, Sparks, T } from '../ui/kit';
 import { At, useStage } from '../ui/stage';
 
@@ -19,6 +21,17 @@ export function useLoop(on: boolean, f: (dt: number) => void) {
     id = requestAnimationFrame(step);
     return () => cancelAnimationFrame(id);
   }, [on]);
+}
+/** Kem nói trong trò chơi: miệng mấp máy, nói xong mới làm việc kế tiếp. Câu mới, hoặc rời trò, thì bỏ việc của câu cũ. */
+export function useTeller() {
+  const [mouth, chew] = useMouth(), turn = useRef(0);
+  useEffect(() => { voice.restMs = 1200; return () => { turn.current++; voice.restMs = REST_MS; hush(); }; }, []);
+  const tell = useCallback((text: string, then?: () => void) => {
+    const mine = ++turn.current;
+    chew(Math.max(1, Math.ceil(text.length / 5)), 150);
+    void say(text).then(() => { if (mine === turn.current) then?.(); });
+  }, [chew]);
+  return { tell, mouth, chew };
 }
 /** Đếm ngược từng giây. */
 export function useCountdown(sec: number, on: boolean, end: () => void) {

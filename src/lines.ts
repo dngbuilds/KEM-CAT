@@ -2,6 +2,7 @@
  * Mọi câu mèo Kem nói. Mỗi câu ở ALL_LINES có một bản thu sẵn trong audio/clips.ts.
  * Sửa hay thêm câu thì chạy lại tools/voice/make-clips.py; câu chưa thu sẽ được đọc bằng giọng của máy.
  */
+import { LESSON_LINES } from './lessons.ts';
 import { PRIZE_NAMES } from './prizeNames.ts';
 
 export const NUMBERS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm'];
@@ -55,5 +56,6 @@ export const ALL_LINES = [...new Set([
   ...COUNT_IDS.map((f) => thisIs(name(f))),
   ...FOOD_WORDS.map(name), name('fish'), ...Object.values(WORDS),
   ...PRAISE, LESSON_START, LESSON_END, ...STORY,
+  ...LESSON_LINES,
   ...Object.values(SANTA_SAYS), ...Object.keys(PRIZE_NAMES).map(gotPrize),
 ])];
