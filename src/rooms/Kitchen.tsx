@@ -4,10 +4,12 @@ import { Art } from '../art/Art';
 import { C } from '../art/draw';
 import { FLAME, SNOW, kitchen, table } from '../art/scenes';
 import { tone } from '../art/themes';
-import { hush, say } from '../audio/say';
+import { hush, ready, say } from '../audio/say';
 import { sfx } from '../audio/sfx';
 import type { Sound } from '../audio/synth';
-import { COLOR_MENU, COUNT_MENU, NUMBERS, nextOrder, praise, splash, type Food, type Order } from '../learn';
+import { REST_MS, voice } from '../audio/voice';
+import { COLOR_MENU, COUNT_MENU, nextOrder, praise, splash, type Food, type Order } from '../learn';
+import { NUMBERS, enough, rightColor, thisIs } from '../lines';
 import { useGame } from '../store';
 import { Cat, type Eyes, type Fur, type Mouth, type Pose } from '../ui/Cat';
 import { useMouth, useSparks, useTimer } from '../ui/hooks';
@@ -58,7 +60,7 @@ function Wish({ order, onPress }: { order: Order; onPress: () => void }) {
 export function Kitchen() {
   const { W, H, wide, cx, s } = useStage();
   const outfit = useGame((g) => g.outfit), add = useGame((g) => g.add), learn = useGame((g) => g.learn);
-  const [order, setOrder] = useState(() => nextOrder(useGame.getState().learned));
+  const [order, setOrder] = useState(() => nextOrder());
   const now = useRef(order);
   const [face, setFace] = useState('idle');
   const [hint, setHint] = useState(false);
@@ -70,7 +72,18 @@ export function Kitchen() {
   const ask = useCallback(() => { chew(4, 170); void say(now.current.ask); }, [chew]);
   /** Bé chần chừ thì bàn tay chỉ đúng món. */
   const help = useCallback((ms = 7000) => { setHint(false); nudge(ms, () => setHint(true)); }, [nudge]);
-  useEffect(() => { turn(500, ask); help(3500); return hush; }, [turn, ask, help]);
+  const alive = useRef(true), done = useRef<Order | null>(null), wins = useRef(0);
+  useEffect(() => {
+    alive.current = true; voice.restMs = 1200;
+    ready(now.current.ask); turn(400, ask); help(3500);
+    return () => { alive.current = false; voice.restMs = REST_MS; hush(); };
+  }, [turn, ask, help]);
+  /** Sang yêu cầu kế tiếp. */
+  const advance = () => {
+    if (!alive.current || !done.current) return;
+    now.current = done.current; done.current = null;
+    setOrder(now.current); setFace('idle'); ask(); help();
+  };
 
   const ty = wide ? H - 256 : H - 314, w = wide ? 360 : 278, k = w / 300, x = cx - w / 2, y = ty - (wide ? 408 : 334);
   const mx = cx, my = y + 190 * k;
@@ -80,30 +93,30 @@ export function Kitchen() {
 
   const eat = (food: Food) => {
     help(9000); setHop((n) => n + 1); setFace('yum'); chew(3); add('food', 8); add('fun', 2); void sfx('chomp');
-    const o = now.current, sp = SPECIAL[food.id], open = o.got < o.n;
-    const right = open && (o.kind === 'count' ? food.id === o.food.id : food.color === o.food.color);
-    const next = right ? { ...o, got: o.got + 1 } : o;
-    now.current = next; setOrder(next);
-    const done = right && next.got === next.n;
-    after(620, () => {
+    const sp = SPECIAL[food.id], wait = sp ? 700 : 280;
+    after(420, () => {
       if (sp) { setFace(sp[0]); void sfx(sp[1]); } else fire(mx, y + 40 * k, 'heart', 5, 200);
       later(sp ? 2000 : 1300, () => setFace('idle'));
-      if (right && next.kind === 'count' && !done) { void say(NUMBERS[next.got]); return; }
-      if (done) {
-        const line = next.kind === 'count' ? `${NUMBERS[next.got]}! Đủ ${NUMBERS[next.n]} ${food.say} rồi. ${praise()}` : `Đúng rồi, màu ${food.color}! ${praise()}`;
-        turn(sp ? 1500 : 0, () => {
-          setFace('party'); chew(6, 170); fire(mx, y + 30 * k, 'star', 10, 280); learn();
-          void say(line).then(() => {
-            now.current = nextOrder(useGame.getState().learned, next);
-            later(100, () => setFace('idle'));
-            turn(600, () => { setOrder(now.current); void sfx('chime'); ask(); help(); });
-          });
-        });
-        return;
-      }
-      if (!open) return; // Đang khen, chưa có yêu cầu mới.
+    });
+    // Bé cho ăn tiếp khi Kem còn đang khen: khỏi chờ, sang yêu cầu mới luôn.
+    if (done.current) { hush(); turn(wait, advance); return; }
+    const o = now.current, right = o.kind === 'count' ? food.id === o.food.id : food.color === o.food.color;
+    if (!right) {
       // Món khác thì Kem vẫn ăn, chỉ gọi tên rồi nhắc lại, không báo sai.
-      turn(sp ? 1500 : 200, () => { chew(5, 170); void say(`Đây là ${food.say}${next.kind === 'color' ? ` màu ${food.color}` : ''}. ${next.ask}`); });
+      const line = `${thisIs(food.say, o.kind === 'color' ? food.color : undefined)} ${o.ask}`;
+      ready(line); turn(wait, () => { chew(5, 170); void say(line); });
+      return;
+    }
+    const next = now.current = { ...o, got: o.got + 1 };
+    setOrder(next);
+    if (next.got < next.n) { turn(wait, () => void say(NUMBERS[next.got])); ready(NUMBERS[next.got + 1], enough(next.n, food.say)); return; }
+    const mine = done.current = nextOrder(next);
+    const line = `${next.kind === 'count' ? enough(next.n, food.say) : rightColor(food.color)}${++wins.current % 3 ? '' : ` ${praise()}`}`;
+    ready(line, mine.ask);
+    turn(wait, () => {
+      if (sp) fire(mx, y + 30 * k, 'star', 10, 280); else { setFace('party'); later(1600, () => setFace('idle')); fire(mx, y + 30 * k, 'star', 10, 280); }
+      chew(5, 160); learn();
+      void say(line).then(() => { if (done.current === mine) turn(150, advance); });
     });
   };
   const items = order.kind === 'color' ? COLOR_MENU : COUNT_MENU;

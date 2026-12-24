@@ -85,6 +85,14 @@ function sample(v: Voice): Float32Array {
   return changeVoice(x, v);
 }
 
+/** Nối nhiều tiếng, chừa khoảng lặng ở giữa, tiếng sau nhỏ dần. */
+function join(xs: Float32Array[], gap: number): Float32Array {
+  const g = Math.round(gap * RATE), out = new Float32Array(xs.reduce((n, x) => n + x.length + g, 0));
+  let at = 0;
+  xs.forEach((x, i) => { for (let j = 0; j < x.length; j++) out[at + j] = x[j] * (1 - 0.15 * i); at += x.length + g; });
+  return out;
+}
+
 export const SOUNDS = {
   tryMouse: () => sample('mouse'), tryCat: () => sample('cat'), tryBear: () => sample('bear'),
   tap: () => { const o = osc((p) => lerp(520, 760, p), 0.08); return make(0.08, (t, p) => o(t, p) * (1 - p), 0.35); },
@@ -98,6 +106,8 @@ export const SOUNDS = {
   mew: () => meow(700, 0.34, (p) => (p < 0.4 ? lerp(0.9, 1.2, p / 0.4) : lerp(1.2, 0.95, (p - 0.4) / 0.6))),
   yay: () => meow(600, 0.6, (p) => lerp(0.8, 1.6, p)),
   ouch: () => meow(820, 0.55, (p) => lerp(1.35, 0.8, p)),
+  // Khóc "oa oa": bốn tiếng nức nở nhỏ dần.
+  cry: () => join([[0.62, 640], [0.56, 610], [0.5, 570], [0.42, 520]].map(([sec, hz]) => meow(hz, sec, (p) => (p < 0.25 ? lerp(0.92, 1.18, p / 0.25) : lerp(1.18, 0.78, (p - 0.25) / 0.75)) * (1 + 0.035 * Math.sin(TAU * 7 * p)), 0.18)), 0.16),
   brr: () => meow(560, 0.8, () => 1, 0.75),
   yawn: () => meow(400, 1.3, (p) => (p < 0.4 ? lerp(0.8, 1.35, p / 0.4) : lerp(1.35, 0.55, (p - 0.4) / 0.6))),
   slap: () => { const o = osc((p) => lerp(210, 70, p), 0.16); return make(0.16, (t, p) => noise() * Math.exp(-t * 70) + 0.8 * o(t, p) * Math.exp(-t * 28), 0.75); },
@@ -126,3 +136,5 @@ export const SOUNDS = {
   bell: () => bell(NOTE(12)),
 } satisfies Record<string, () => Float32Array>;
 export type Sound = keyof typeof SOUNDS;
+/** Tiếng phải lặp liền mạch thì tính ngay trên máy; m4a có khoảng hở ở hai đầu. */
+export const LIVE: string[] = ['shower'];

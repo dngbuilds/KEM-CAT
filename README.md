@@ -32,9 +32,16 @@ Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` 
 - `src/audio/device.native.ts`, `device.web.ts`: mic và loa. Trên iOS, giọng đã đổi được ghi tạm vào bộ nhớ đệm để phát, rồi xóa ngay.
 - `src/audio/synth.ts`: mọi hiệu ứng và nhạc, tự tạo bằng code.
 - `src/ui/Cat.tsx`: mèo ghép từ nhiều lớp SVG, tay, đầu, đuôi, miệng cử động bằng Reanimated.
-- `src/learn.ts`: nội dung học (đếm, màu, các bộ từ), độ khó tăng dần. Thêm từ mới ở đây.
+- `src/learn.ts`: bài học (đếm, màu, các bộ từ), độ khó tăng dần trong mỗi lần chơi.
 - `src/art/themes.ts`: nền, hình trang trí, bảng màu và dây treo của từng khung cảnh. `src/ui/Scenery.tsx`: tuyết rơi, đồ vật cử động, bảng chọn cảnh.
 - `src/touch.ts`: chạm vào toạ độ nào thì ra bộ phận nào, và chuỗi chạm làm Mèo Kem choáng. Diễn xuất ở `Cat.tsx`, tiếng và nét mặt ở `Home.tsx`.
-- `src/audio/say.ts`: Mèo Kem đọc tiếng Việt bằng giọng có sẵn trên máy.
+- `src/lines.ts`: mọi câu Mèo Kem nói. Sửa câu xong thì chạy lại `tools/voice/make-clips.py` để thu giọng vào `src/audio/clips.ts`.
+- `src/audio/say.ts`: phát các câu đã thu; câu nào chưa thu thì dùng giọng có sẵn trên máy.
+- `src/audio/sounds.ts`: hiệu ứng tính sẵn từ `synth.ts` bằng `tools/voice/make-sfx.mjs`.
+- `src/bag.ts`: xáo bài, ra hết mới lặp lại, mở lại game thì xáo từ đầu.
 - `src/store.ts`: trang phục, chỉ số, điểm cao; lưu trên máy.
 - `src/rooms`, `src/games`: từng phòng và từng trò chơi.
+
+## Giọng đọc
+
+Các câu được tạo bằng mô hình [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) của Supertone (giấy phép OpenRAIL-M), chạy qua [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Mô hình không nằm trong app, app chỉ chứa các bản thu.

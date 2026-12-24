@@ -4,7 +4,7 @@ import { FRAME_MS, RATE, SpeechDetector, changeVoice, envelope, toRate, type Voi
 export type Mode = 'off' | 'listen' | 'hear' | 'talk';
 
 /** Chờ yên một nhịp sau hiệu ứng rồi mới mở mic, để không bật tắt mic liên tục khi bé chơi. */
-const REST_MS = 300;
+export const REST_MS = 300;
 
 /** Chạy suốt lúc mở game, ở mọi phòng. Vòng lặp nhại giọng: nghe, chờ bé nói xong, đổi giọng, phát lại, rồi nghe tiếp. */
 class VoiceLoop {
@@ -15,9 +15,12 @@ class VoiceLoop {
   private now: Playing | null = null;
   /** Lời bé đang nói dở thì có hiệu ứng chen vào; nhại lại sau khi hiệu ứng xong. */
   private held: Float32Array | null = null;
+  private cuts = 0;
   private rest: ReturnType<typeof setTimeout> | undefined;
   private asking: Promise<boolean> | null = null;
   private subs = new Set<(m: Mode) => void>();
+  /** Chỗ có nhiều tiếng liên tiếp thì chờ lâu hơn, đỡ phải bật tắt mic giữa hai lần bé chạm. */
+  restMs = REST_MS;
   mode: Mode = 'off';
   kind: Voice = 'cat';
   /** Độ mở miệng và độ to của mic, giao diện đọc theo từng khung hình. */
@@ -48,7 +51,7 @@ class VoiceLoop {
   }
 
   /** Ngắt câu đang nhại, khi Kem cần nói chuyện khác. */
-  cut() { this.held = null; this.now?.stop(); }
+  cut() { this.cuts++; this.held = null; this.now?.stop(); }
 
   private async listen() {
     if (!this.want || this.muted || this.busy) return;
@@ -73,14 +76,17 @@ class VoiceLoop {
     this.busy = true;
     stopMic();
     this.onLevel(0);
+    const mine = this.cuts;
     try {
       const x = changeVoice(said, this.kind);
       const env = envelope(x);
-      this.now = await play(x, RATE);
-      this.set('talk');
+      const p = await play(x, RATE);
+      this.now = p;
+      if (mine !== this.cuts) p.stop(); // Kem bắt đầu câu khác trong lúc loa đang mở.
+      else this.set('talk');
       const t0 = Date.now();
       const timer = setInterval(() => this.onMouth(env[Math.floor((Date.now() - t0) / FRAME_MS)] ?? 0), FRAME_MS);
-      await this.now.done;
+      await p.done;
       clearInterval(timer);
     } catch {}
     this.onMouth(0);
@@ -106,7 +112,7 @@ class VoiceLoop {
       const said = this.held;
       this.held = null;
       if (said && this.want && !this.busy) void this.repeat(said); else void this.listen();
-    }, REST_MS);
+    }, this.restMs);
   }
 }
 export const voice = new VoiceLoop();

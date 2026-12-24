@@ -9,6 +9,7 @@ import { sfx } from '../audio/sfx';
 import type { Sound } from '../audio/synth';
 import { voice, type Mode } from '../audio/voice';
 import { deal, praise, type Word } from '../learn';
+import { LESSON_END, LESSON_START } from '../lines';
 import { useGame } from '../store';
 import { Combo, spotAt, type Hit } from '../touch';
 import { Cat, type Eyes, type Mouth, type Pose } from '../ui/Cat';
@@ -81,7 +82,6 @@ export function Home() {
   const [mouth, chew] = useMouth();
   const level = useSharedValue(0);
   const later = useTimer(), turn = useTimer();
-  const round = useRef(0);
   const [lesson, setLesson] = useState<{ words: Word[]; at: number } | null>(null);
   const live = useRef(lesson);
   live.current = lesson;
@@ -97,11 +97,11 @@ export function Home() {
     if (!l) return;
     if (l.at + 1 < l.words.length) return show(l.words, l.at + 1);
     void sfx('win'); setAct({ eyes: 'happy', pose: 'up' });
-    turn(1500, () => void tell(`Bé học xong rồi. ${praise()}`).then(() => { setAct(null); if (live.current === l) stopLesson(); }));
+    turn(1500, () => void tell(`${LESSON_END} ${praise()}`).then(() => { setAct(null); if (live.current === l) stopLesson(); }));
   }, [show, tell, turn, stopLesson]);
   const startLesson = () => {
     if (lesson) return stopLesson();
-    void voice.start(true).then((ok) => { setBlocked(!ok); show(deal(round.current++), 0, 'Bé nói theo mèo Kem nhé! '); });
+    void voice.start(true).then((ok) => { setBlocked(!ok); show(deal(), 0, `${LESSON_START} `); });
   };
 
   useEffect(() => {

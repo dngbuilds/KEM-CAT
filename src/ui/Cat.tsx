@@ -51,10 +51,23 @@ function Orbiter({ a, off, k }: { a: SharedValue<number>; off: number; k: number
   return <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, st]}><Art body={star(16, 16, 1.1)} vb="0 0 32 32" w={44 * k} h={44 * k} /></Animated.View>;
 }
 
+const TEAR = P('M10 0C13 8 20 14 20 21C20 27 15 30 10 30C5 30 0 27 0 21C0 14 7 8 10 0Z', '#7CCBF2') + E(6.5, 21, 2.6, 4, '#FFFFFF', 'opacity="0.85"');
+/** Nước mắt trào ra từ hai khóe mắt rồi lăn xuống má. */
+function Tears({ k }: { k: number }) {
+  return <>{[0, 1, 2].flatMap((i) => [-1, 1].map((side) => <Tear key={`${side}${i}`} side={side} delay={i * 260 + (side > 0 ? 130 : 0)} k={k} />))}</>;
+}
+function Tear({ side, delay, k }: { side: number; delay: number; k: number }) {
+  const p = useSharedValue(0);
+  useEffect(() => { p.value = withDelay(delay, withRepeat(withTiming(1, { duration: 780, easing: Easing.linear }), -1)); return () => cancelAnimation(p); }, [p, delay]);
+  const st = useAnimatedStyle(() => ({ opacity: p.value === 0 ? 0 : Math.min(1, p.value * 6, (1 - p.value) * 5), transform: [
+    { translateX: (150 + side * (62 + 34 * p.value) - VX - 11) * k }, { translateY: (128 + 14 * p.value + 62 * p.value * p.value - VY) * k }, { rotate: `${-side * 14}deg` }, { scale: 0.7 + 0.45 * p.value }] }));
+  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, st]}><Art body={TEAR} vb="0 0 20 30" w={22 * k} h={33 * k} /></Animated.View>;
+}
+
 const paint = (x: string, f: Fur) => x.replaceAll('%F', f[0]).replaceAll('%D', f[1]).replaceAll('%A', f[2]);
 const part = (o: Outfit, slot: keyof Outfit, side: 'under' | 'over' | 'l' | 'r') => (o[slot] ? WEAR[slot]?.[o[slot]!]?.[side] ?? '' : '');
 
-export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = 'smile', pose = 'idle', fur, front, extraHead, talk, bounce, hit, lean }: {
+export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = 'smile', pose = 'idle', fur, front, extraHead, talk, bounce, hit, lean, crying }: {
   /** Vị trí và bề ngang của khung 300 x 390 quanh mèo, theo đơn vị thiết kế. */
   x: number; y: number; w: number; outfit: Outfit; eyes?: Eyes; mouth?: Mouth; pose?: Pose; fur?: Fur;
   front?: string; extraHead?: string;
@@ -66,6 +79,8 @@ export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = '
   hit?: Hit | null;
   /** Góc nghiêng đầu theo tay bé khi được vuốt ve. */
   lean?: SharedValue<number>;
+  /** Đang khóc: nước mắt lăn xuống má. */
+  crying?: boolean;
 }) {
   const { s } = useStage();
   const k = (w / 300) * s, W = VW * k, H = VH * k;
@@ -227,6 +242,7 @@ export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = '
           {layer(CAT.mouths.open, mouthOpen, LIP)}
           {layer(L.face)}
           {eyes === 'dizzy' && <Orbit k={k} />}
+          {crying && <Tears k={k} />}
         </Animated.View>
         {layer(L.hand)}
         {layer(front ?? '')}

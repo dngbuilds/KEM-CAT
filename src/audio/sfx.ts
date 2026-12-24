@@ -1,10 +1,15 @@
-import { play, type Playing } from './device';
+import { play, playClip, type Playing } from './device';
 import { RATE } from './dsp';
-import { SOUNDS, catNote, type Sound } from './synth';
+import { BAKED } from './sounds';
+import { SOUNDS, type Sound } from './synth';
 import { voice } from './voice';
 
+const start = (name: string, loop: boolean) => {
+  const b = BAKED[name];
+  return b ? playClip(`sfx-${name}`, b[1], b[0], loop) : play(SOUNDS[name as Sound], RATE, { key: name, loop });
+};
 /** Phát hiệu ứng. Nếu mèo đang nghe thì tạm ngừng nghe để không nhại lại chính nó. */
 export function sfx(name: Sound, loop = false): Promise<Playing | null> {
-  return voice.whileMuted(() => play(SOUNDS[name], RATE, { key: name, loop })).catch(() => null);
+  return voice.whileMuted(() => start(name, loop)).catch(() => null);
 }
-export const singNote = (i: number) => voice.whileMuted(() => play(() => catNote(i), RATE, { key: `note${i}` })).catch(() => null);
+export const singNote = (i: number) => voice.whileMuted(() => start(`note${i}`, false)).catch(() => null);

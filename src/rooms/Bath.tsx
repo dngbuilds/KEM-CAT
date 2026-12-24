@@ -4,7 +4,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, 
 import Svg, { Path } from 'react-native-svg';
 import { Art } from '../art/Art';
 import { BUBBLE, DRIP, DUCK, HELD_SHOWER, HELD_SOAP, HELD_TOWEL, SUDS, TAP, TUB_BACK, TUB_FRONT, mud as mudArt, wave } from '../art/bath';
-import { C } from '../art/draw';
+import { C, E, P } from '../art/draw';
 import { bathroom } from '../art/scenes';
 import type { Playing } from '../audio/device';
 import { sfx } from '../audio/sfx';
@@ -101,9 +101,48 @@ function Glint({ x, y, size, delay }: { x: number; y: number; size: number; dela
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (x - size / 2) * s, top: (y - size / 2) * s, zIndex: 16 }, st]}><Art body='<path d="M30 0C32 22 38 28 60 30C38 32 32 38 30 60C28 38 22 32 0 30C22 28 28 22 30 0Z" fill="#FFFFFF"/>' vb="0 0 60 60" w={size * s} h={size * s} /></Animated.View>;
 }
 
+const LED = ['#FF4F87', '#FFD02E', '#3FD0F5', '#7BE05A', '#B98BFF'];
+const GROUPS = [0, 1, 2];
+type Bulb = { x: number; y: number; c: string };
+/** Một nhóm đèn sáng dần rồi tắt dần. Mỗi nhóm lệch pha nên cả dây chạy đuổi nhau, không đèn nào nháy quá 2 lần mỗi giây. */
+function Glow({ body, group, lively }: { body: string; group: number; lively: boolean }) {
+  const { W, H, s } = useStage();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    const ms = lively ? 300 : 520, ease = Easing.inOut(Easing.quad);
+    p.value = withDelay((group * ms * 2) / 3, withRepeat(withSequence(withTiming(1, { duration: ms, easing: ease }), withTiming(0, { duration: ms, easing: ease })), -1));
+    return () => cancelAnimation(p);
+  }, [p, group, lively]);
+  const st = useAnimatedStyle(() => ({ opacity: 0.08 + 0.92 * p.value }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0 }, st]}><Art body={body} vb={`0 0 ${W} ${H}`} w={W * s} h={H * s} /></Animated.View>;
+}
+/** Dây đèn LED nhiều màu. wire là đường dây nối giữa các bóng. */
+const Leds = memo(function Leds({ bulbs, wire, lively, r }: { bulbs: Bulb[]; wire?: string; lively: boolean; r: number }) {
+  const { W, H, s } = useStage();
+  const off = useMemo(() => (wire ? P(wire, 'none', '#4C7F92', 3) : '') + bulbs.map((b) => E(b.x, b.y, r + 1.6, r + 1.6, '#FFFFFF') + E(b.x, b.y, r, r, b.c, 'opacity="0.45"')).join(''), [bulbs, wire, r]);
+  const on = useMemo(() => GROUPS.map((g) => bulbs.filter((_, i) => i % 3 === g).map((b) => E(b.x, b.y, r * 2.9, r * 2.9, b.c, 'opacity="0.22"') + E(b.x, b.y, r * 1.9, r * 1.9, b.c, 'opacity="0.4"') + E(b.x, b.y, r, r, b.c) + E(b.x, b.y, r * 0.5, r * 0.5, '#FFFFFF')).join('')), [bulbs, r]);
+  return (
+    <>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}><Art body={off} vb={`0 0 ${W} ${H}`} w={W * s} h={H * s} /></View>
+      {on.map((body, g) => <Glow key={g} body={body} group={g} lively={lively} />)}
+    </>
+  );
+});
+/** Dây đèn võng trên tường, mỗi nhịp một đoạn cong. */
+function wallLights(W: number, y: number, spans: number) {
+  const w = (W + 20) / spans, sag = 34, per = 6, bulbs: Bulb[] = [];
+  let wire = `M-10 ${y}`;
+  for (let i = 0; i < spans; i++) {
+    const x0 = -10 + i * w;
+    wire += `Q${x0 + w / 2} ${y + sag * 2} ${x0 + w} ${y}`;
+    for (let j = 0; j < per; j++) { const t = (j + 0.5) / per; bulbs.push({ x: x0 + w * t, y: y + 4 * sag * t * (1 - t) + 5, c: LED[bulbs.length % LED.length] }); }
+  }
+  return { bulbs, wire };
+}
+
 let serial = 0;
 export function Bath() {
-  const { H, wide, cx, s } = useStage();
+  const { W, H, wide, cx, s, top } = useStage();
   const skin = useGame((g) => g.outfit.skin), add = useGame((g) => g.add), setFull = useGame((g) => g.setFull);
   const [teeth, setTeeth] = useState(false);
   const [dirt, setDirt] = useState(() => MUD.map(() => 3));
@@ -220,6 +259,8 @@ export function Bath() {
     sweep.current = setInterval(move, 60);
   };
 
+  const wall = useMemo(() => wallLights(W, wide ? 120 : top + 124, wide ? 4 : 2), [W, wide, top]);
+  const tubBulbs = useMemo(() => Array.from({ length: 13 }, (_, i) => ({ x: cx + (i - 6) * tw * 0.068, y: rim + 58 * tk, c: LED[i % LED.length] })), [cx, tw, rim, tk]);
   const front = useMemo(() => dirt.map((h, i) => (h ? mudArt(...MUD[i], h) : '')).join(''), [dirt]);
   if (teeth) return <Teeth onDone={() => { setTeeth(false); setFull(false); }} />;
   const bw = wide ? 96 : 76, bh = wide ? 96 : 78, gap = wide ? 16 : 10, len = bw * 4 + gap * 3, bx = cx - len / 2, by = wide ? H - 36 - bh : H - 112 - bh;
@@ -228,6 +269,7 @@ export function Bath() {
   return (
     <>
       <Backdrop draw={backdrop} hang />
+      <Leds {...wall} lively={!!tool} r={wide ? 7 : 6} />
       <Pic x={tapX - 6} y={tapY - 6} w={48} h={52} vb="-4 -4 48 52" body={TAP} />
       <Pic x={cx - tw / 2} y={rim} w={tw} h={130 * tk} vb="0 0 400 130" body={TUB_BACK} />
       <At x={cx - tw * 0.445} y={line - 7}><TubWater w={tw * 0.89} h={bottom - line + 5} back /></At>
@@ -238,6 +280,7 @@ export function Bath() {
       <Bob x={cx + tw * 0.2} y={line - 46} by={5}><Art body={DUCK} vb="0 0 94 72" w={78 * s} h={60 * s} /></Bob>
       {[[-0.42, 54, 0], [-0.31, 40, 1], [0.38, 48, 2]].map(([a, z, i]) => <Bob key={i} x={cx + tw * a} y={line - z * 0.6} by={3} ms={1100 + i * 300}><Art body={SUDS[i]} vb="0 0 60 60" w={z * s} h={z * s} /></Bob>)}
       <Pic x={cx - tw / 2} y={rim} w={tw} h={130 * tk} vb="0 0 400 130" body={TUB_FRONT} />
+      <Leds bulbs={tubBulbs} lively={!!tool} r={5.5 * tk} />
       {tool === 'shower' && <><Hose fx={fx} fy={fy} x={(tapX + 6) * s} y={(tapY + 36) * s} /><Water hx={hx} hy={hy} body={body} /></>}
       {air.map((b) => <Rising key={b.id} {...b} />)}
       {!!shine && [[70, 40, 60], [240, 70, 46], [40, 190, 40], [262, 230, 54], [150, 20, 38], [120, 250, 34]].map(([a, b, z], i) => <Glint key={`${shine}-${i}`} x={x + a * k} y={y + b * k} size={z} delay={i * 160} />)}

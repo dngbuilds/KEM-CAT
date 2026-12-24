@@ -50,11 +50,24 @@ export async function play(src: Float32Array | (() => Float32Array), rate: numbe
     b.getChannelData(0).set(x);
     if (o.key) kept.set(o.key, b);
   }
+  return start(c, b, o.loop);
+}
+const clips = new Map<string, Promise<AudioBuffer>>();
+function clip(name: string, base64: string) {
+  let b = clips.get(name);
+  if (!b) clips.set(name, b = audio().decodeAudioData(Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0)).buffer));
+  return b;
+}
+export function loadClip(name: string, base64: string) { clip(name, base64).catch(() => {}); }
+export async function playClip(name: string, base64: string, _seconds: number, loop = false): Promise<Playing> {
+  return start(audio(), await clip(name, base64), loop);
+}
+function start(c: AudioContext, b: AudioBuffer, loop = false): Playing {
   const s = c.createBufferSource();
-  s.buffer = b; s.loop = !!o.loop;
+  s.buffer = b; s.loop = loop;
   s.connect(c.destination);
   const done = new Promise<void>((res) => {
-    const guard = o.loop ? undefined : setTimeout(res, b.duration * 1000 + 800);
+    const guard = loop ? undefined : setTimeout(res, b.duration * 1000 + 800);
     s.onended = () => { clearTimeout(guard); res(); };
   });
   s.start();
