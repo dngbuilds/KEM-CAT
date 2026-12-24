@@ -11,7 +11,7 @@ const carrot = P('M22 22C32 12 46 20 74 48C76 52 72 54 68 52C36 50 14 40 22 22Z'
 const grapes = ([[28, 22], [42, 20], [56, 22], [34, 34], [48, 34], [41, 46]] as const).map(([x, y]) => E(x, y, 9.5, 9.5, '#8450C4') + E(x - 3, y - 3, 2.6, 2.6, '#D9C2F5')).join('') + P('M42 12V3M42 8C50 0 60 2 64 6C58 14 48 14 42 8Z', C.leaf, '#7A5230', 2);
 
 const f = (id: FoodId, name: string, hex: string, art = FOOD_ART[id]): Food => ({ id, name, say: FOOD_SAY[id][0], color: FOOD_SAY[id][1], hex, art });
-const FOOD: Record<FoodId, Food> = {
+export const FOOD: Record<FoodId, Food> = {
   fish: f('fish', 'Cá', '#4F9FCC'), melon: f('melon', 'Dưa hấu', '#E9514A'), pho: f('pho', 'Phở', '#E8B872'), milk: f('milk', 'Sữa', '#FFFFFF'), banhmi: f('banhmi', 'Bánh mì', '#B87428'), kem: f('kem', 'Kem', '#F59AB5'),
   ot: f('ot', 'Ớt cay', '#D9301E'), chanh: f('chanh', 'Chanh chua', '#8CC63F'), chuoi: f('chuoi', 'Chuối', '#FFD02E', banana), carot: f('carot', 'Cà rốt', '#F5832A', carrot), nho: f('nho', 'Nho', '#8450C4', grapes),
 };

@@ -48,7 +48,7 @@ export function randomOutfit(): Outfit {
   pick('skin'); pick('hair', 0.9);
   if (Math.random() < 0.5) pick('dress');
   else { pick('top'); pick(Math.random() < 0.6 ? 'skirt' : 'pants'); }
-  pick('shoes'); pick('hat'); pick('face', 0.4); pick('acc', 0.6); pick('back', 0.5);
+  pick('shoes'); pick('hat'); pick('face', 0.4); pick('acc', 0.5); pick('bag', 0.35); pick('back', 0.5);
   return o;
 }
 /** Bỏ món không còn tồn tại, phòng khi dữ liệu cũ khác bản mới. */
@@ -71,6 +71,8 @@ type State = {
   room: Room; outfit: Outfit; voice: Voice; stats: Record<Stat, number>; at: number; /** Số yêu cầu bé đã làm xong trong bếp, để tăng dần số đếm. */ learned: number; best: Record<string, number>;
   /** Đang ở màn chiếm trọn màn hình (mini game, đánh răng): ẩn thanh phòng và đồng hồ. */
   full: boolean; setFull(v: boolean): void;
+  /** Trò đang mở trong phòng trò chơi. */ play: string | null; open(id: string | null): void;
+  /** Quà ông già Noel đã nhận. */ gifts: string[]; gift(id: string): void;
   go(r: Room): void; setVoice(v: Voice): void; use(id: string): void; dress(o: Outfit): void;
   /** Khung cảnh bé chọn; null là chưa chọn. */ theme: Theme | null; setTheme(t: Theme): void;
   add(k: Stat, n: number): void; tick(): void; score(game: string, n: number): boolean; learn(): void;
@@ -81,7 +83,9 @@ export const useGame = create<State>()(
       room: 'home', outfit: BARE, voice: 'cat', stats: { food: 60, clean: 55, energy: 70, fun: 70 }, at: Date.now(), learned: 0, best: {},
       theme: null, setTheme: (theme) => set({ theme }),
       full: false, setFull: (full) => set({ full }),
-      go: (room) => set({ room, full: false }),
+      play: null, open: (id) => set((s) => ({ play: id, full: !!id, room: id ? 'game' : s.room })),
+      gifts: [], gift: (id) => set((s) => (s.gifts.includes(id) ? {} : { gifts: [...s.gifts, id] })),
+      go: (room) => set({ room, full: false, play: null }),
       setVoice: (voice) => set({ voice }),
       use: (id) => set((s) => ({ outfit: wear(s.outfit, id) })),
       dress: (outfit) => set({ outfit }),
@@ -101,7 +105,7 @@ export const useGame = create<State>()(
         setItem: (k, v) => AsyncStorage.setItem(k, v).catch(() => {}),
         removeItem: (k) => AsyncStorage.removeItem(k).catch(() => {}),
       })),
-      partialize: ({ outfit, voice, stats, at, best, learned, theme }) => ({ outfit, voice, stats, at, best, learned, theme }),
+      partialize: ({ outfit, voice, stats, at, best, learned, theme, gifts }) => ({ outfit, voice, stats, at, best, learned, theme, gifts }),
       merge: (saved, now) => {
         const s = (saved ?? {}) as Partial<State>;
         return { ...now, ...s, outfit: cleanOutfit(s.outfit), stats: { ...now.stats, ...s.stats } };

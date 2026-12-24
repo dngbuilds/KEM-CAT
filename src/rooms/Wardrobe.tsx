@@ -30,7 +30,7 @@ const Garment = memo(function Garment({ it, w, h, on, wide, use, drop }: { it: I
 export function Wardrobe() {
   const { W, H, wide, cx, s } = useStage();
   const outfit = useGame((g) => g.outfit), dress = useGame((g) => g.dress), wearIt = useGame((g) => g.use), add = useGame((g) => g.add);
-  const [tab, setTab] = useState('set');
+  const [tab, setTab] = useState('summer');
   const [joy, setJoy] = useState(false);
   const [hop, setHop] = useState(0);
   const [mouth, chew] = useMouth();
@@ -55,11 +55,11 @@ export function Wardrobe() {
     } else void sfx('miss');
   }, [use, cheer, m.x, m.y, m.w, m.h]);
 
-  const ts = wide ? 60 : 48, ds = wide ? 80 : 52;
+  const ts = wide ? 50 : 45, ds = wide ? 80 : 52;
   const tabBtn = (d: (typeof DRAWERS)[number]) => (
     <Btn key={d.id} label={d.name} w={ts} on={tab === d.id} bg={tab === d.id ? C.yellow : C.cream} onPress={() => setTab(d.id)}><Fit {...d.tab} w={ts * 0.76} h={ts * 0.76} /></Btn>
   );
-  const colH = m.h - 20, gapV = (colH - ts * 6) / 5;
+  const colH = m.h - 20, gapV = (colH - ts * 7) / 6;
   const gx = wide ? 588 + off : 18, gw = wide ? 400 : W - 36, cols = wide ? 3 : 4;
   const g = wide ? [14, 13] : [9, 7], iw = (gw - g[0] * (cols - 1)) / cols - 0.01, ih = wide ? Math.min(124, (H - 276 - 36 - 39) / 4) : 60;
   return (
@@ -71,9 +71,9 @@ export function Wardrobe() {
         <Btn label="Thay đồ ngẫu nhiên" w={ds} bg={C.yellow} onPress={() => { dress(randomOutfit()); cheer(); }}><Art body={DICE} vb="0 0 32 32" w={ds * 0.66 * s} h={ds * 0.66 * s} /></Btn>
       </At>
       {wide ? (
-        <At x={gx} y={124} w={gw} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 7.9 * s, rowGap: 14 * s }}>{DRAWERS.map(tabBtn)}</At>
+        <At x={gx} y={124} w={gw} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8.2 * s, rowGap: 16 * s }}>{DRAWERS.map(tabBtn)}</At>
       ) : (
-        [DRAWERS.slice(0, 6), DRAWERS.slice(6)].map((ds_, i) => (
+        [DRAWERS.slice(0, 7), DRAWERS.slice(7)].map((ds_, i) => (
           <At key={i} x={i ? cx + 137 : cx - 185} y={m.y + 10} style={{ gap: gapV * s }}>{ds_.map(tabBtn)}</At>
         ))
       )}

@@ -132,6 +132,9 @@ export const SOUNDS = {
   water: () => hiss(0.5, 0.4, (_t, p) => Math.sin(Math.PI * p), 0.28),
   shower: () => hiss(2.4, 0.5, (t) => 0.8 + 0.12 * Math.sin(TAU * 7 * t) + 0.08 * Math.sin(TAU * 17 * t), 0.24),
   squeak: () => { const o = osc((p) => 900 + 500 * Math.sin(p * Math.PI * 3), 0.16); return make(0.16, (t, p) => o(t, p) * Math.sin(Math.PI * p) + noise() * 0.12 * Math.sin(Math.PI * p), 0.16); },
+  // Pháo hoa: "đùng" trầm rồi lách tách.
+  boom: () => { const o = osc((p) => lerp(120, 42, p), 1.2); let y = 0; return make(1.2, (t, p) => { y += (noise() - y) * 0.25; return (o(t, p) * 0.9 + y * 2.2) * Math.exp(-t * 11) * Math.min(1, t * 300) + (Math.random() < 0.012 ? noise() * 1.6 : 0) * Math.exp(-Math.pow((t - 0.55) * 3.2, 2)); }, 0.42); },
+  tada: () => sequence([[7, 0.5], [7, 0.5], [12, 1], [16, 0.5], [19, 0.5], [24, 2.5]], 0.15, false),
   lullaby: () => sequence(TWINKLE, 0.62),
   bell: () => bell(NOTE(12)),
 } satisfies Record<string, () => Float32Array>;

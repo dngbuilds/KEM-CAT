@@ -34,6 +34,8 @@ rest = wear[cut:wear.index('def wardrobe(')]
 rest = re.sub(r'^puff=.*$', '', rest, flags=re.M)
 ns['puff'] = puff
 exec(rest, ns)
+base_drawers = ns['catalogue'](lambda vb, b: (vb, b))  # trước khi thêm đồ mới, để các ngăn cũ giữ nguyên
+exec(read('summer.py'), ns)
 
 F, D, A = ns['OR'], ns['ORD'], ns['ARMC']
 tok = lambda x: x.replace(F, '%F').replace(D, '%D').replace(A, '%A')
@@ -76,10 +78,11 @@ SETS = {k: dict(name=v[0], items=v[1]) for k, v in ns['SETS'].items()}
 
 strip = lambda x: re.sub(r'\[\[/?[LR]\]\]', '', x)
 drawers = [dict(id=k, name=l, items=[dict(id=i, name=n, vb=ic[0], art=strip(ic[1])) for i, n, ic in it])
-           for k, l, it in ns['catalogue'](lambda vb, b: (vb, b))]
+           for k, l, it in base_drawers + ns['summer_drawers'](lambda vb, b: (vb, b))]
 HP = ns['headparts']
 tint = ns['tint']
 tabs = {
+    'summer': ('0 -14 300 112', ns['HAT']['vanh'][1]), 'bag': ('180 266 96 96', ns['HAND_']['tuitimdo'][1]),
     'set': ('0 0 32 32', ns['I']['star']),
     'skin': ('30 4 240 218', tint(''.join(HP('open', 'smile')), *ns['SKIN']['hong'][1:4])),
     'hair': ('-14 -32 328 356', ns['HAIR']['bim'][1] + tint(HP('open', 'smile')[0], *ns['SKIN']['tuyet'][1:4]) + ns['HAIR']['bim'][2]),

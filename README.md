@@ -39,6 +39,8 @@ Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` 
 - `src/audio/say.ts`: phát các câu đã thu; câu nào chưa thu thì dùng giọng có sẵn trên máy.
 - `src/audio/sounds.ts`: hiệu ứng tính sẵn từ `synth.ts` bằng `tools/voice/make-sfx.mjs`.
 - `src/bag.ts`: xáo bài, ra hết mới lặp lại, mở lại game thì xáo từ đầu.
+- `src/prizeNames.ts`, `src/art/prizes.ts`: 100 món quà Noel. Màn mở quà ở `src/games/Santa.tsx`, pháo hoa ở `src/ui/Fireworks.tsx`.
+- `tools/design/summer.py`: đồ mùa hè và túi xách.
 - `src/store.ts`: trang phục, chỉ số, điểm cao; lưu trên máy.
 - `src/rooms`, `src/games`: từng phòng và từng trò chơi.
 

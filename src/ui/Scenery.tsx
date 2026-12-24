@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useFrameCallback, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Art } from '../art/Art';
 import { C } from '../art/draw';
+import { giftWrap } from '../art/prizes';
 import { SCENES, SPRITES, THEMES, type SpriteId, type Theme } from '../art/themes';
 import { sfx } from '../audio/sfx';
 import type { Sound } from '../audio/synth';
@@ -46,8 +47,8 @@ const Flake = memo(function Flake({ i, t, kind, near }: { i: number; t: SharedVa
   );
 });
 /** near: ít hạt, to hơn, bay phía trước mèo. */
-export function Falling({ near = false }: { near?: boolean }) {
-  const theme = useTheme(), { wide } = useStage();
+export function Falling({ near = false, as }: { near?: boolean; as?: Theme }) {
+  const own = useTheme(), theme = as ?? own, { wide } = useStage();
   const kind = FALL[theme];
   const t = useSharedValue(0);
   useFrameCallback((f) => { t.value += Math.min(50, f.timeSincePreviousFrame ?? 16) / 1000; }, !!kind);
@@ -209,9 +210,10 @@ export function Scenery() {
 const TUNE: Record<Theme, Sound> = { pink: 'magic', noel: 'carol', tet: 'drum', beach: 'wave', moon: 'drum', candy: 'magic' };
 
 /** Nút đổi cảnh và bảng chọn bằng hình. */
+const GIFT_ICON = (() => { const g = giftWrap('#E8404F', '#A32232', '#FFFFFF'); return g.box + g.lid; })();
 export function ThemePicker() {
   const { W, H, wide, top, s } = useStage();
-  const theme = useTheme(), pick = useGame((g) => g.setTheme);
+  const theme = useTheme(), pick = useGame((g) => g.setTheme), play = useGame((g) => g.open);
   const [open, setOpen] = useState(false);
   const choose = useCallback((t: Theme) => { buzz(); pick(t); void sfx(TUNE[t]); setOpen(false); }, [pick]);
   const cols = wide ? 3 : 2, cw = wide ? 250 : 156, ch = wide ? 236 : 176, gap = wide ? 24 : 16, pad = wide ? 28 : 18;
@@ -219,6 +221,7 @@ export function ThemePicker() {
   return (
     <>
       <At x={wide ? 392 : 14} y={wide ? top - 2 : top + 62} z={6}><Btn label="Đổi khung cảnh" w={wide ? 72 : 56} onPress={() => setOpen(true)}><Icon name="scene" size={wide ? 48 : 38} /></Btn></At>
+      <At x={wide ? 478 : 14} y={wide ? top - 2 : top + 130} z={6}><Btn label="Quà ông già Noel" w={wide ? 72 : 56} bg={C.yellow} onPress={() => play('santa')}><Art body={GIFT_ICON} vb="0 0 200 190" w={(wide ? 50 : 40) * s} h={(wide ? 48 : 38) * s} /></Btn></At>
       {open && (
         <Animated.View entering={FadeIn.duration(160)} style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={() => setOpen(false)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(40,20,50,0.55)' }]} />

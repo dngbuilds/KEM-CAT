@@ -5,14 +5,14 @@ import { Art } from '../art/Art';
 import { C, R } from '../art/draw';
 import { CAT, DRAWERS } from '../art/generated';
 import { sfx } from '../audio/sfx';
-import { useTimer } from '../ui/hooks';
-import { buzz, lift } from '../ui/kit';
+import { useSparks, useTimer } from '../ui/hooks';
+import { buzz, Icon, lift, Sparks } from '../ui/kit';
 import { At, Backdrop, useStage } from '../ui/stage';
 import { Finish, GameBar } from './shell';
 
-const POOL = DRAWERS.filter((d) => ['dress', 'hat', 'shoes', 'face', 'acc', 'back'].includes(d.id)).flatMap((d) => d.items);
+const POOL = DRAWERS.filter((d) => ['dress', 'hat', 'shoes', 'face', 'acc', 'back', 'bag'].includes(d.id)).flatMap((d) => d.items);
 const mix = <X,>(a: X[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-const LEVELS = [3, 4]; // số cặp; mỗi lượt một ván khoảng 20 giây, chơi lại thì đổi mức
+const LEVELS = [3, 4, 5, 6, 7, 8]; // số cặp; thắng thì tự lên mức kế, xong 8 cặp mới dừng
 const deal = (pairs: number) => { const p = mix(POOL).slice(0, pairs); return mix([...p, ...p]); };
 
 function Card({ w, h, art, vb, up, done, name, onPress }: { w: number; h: number; art: string; vb: string; up: boolean; done: boolean; name: string; onPress: () => void }) {
@@ -41,7 +41,7 @@ export function Memory({ onExit }: { onExit: () => void }) {
   const [open, setOpen] = useState<number[]>([]);
   const [done, setDone] = useState<string[]>([]);
   const [over, setOver] = useState(false);
-  const later = useTimer();
+  const later = useTimer(), [sparks, fire] = useSparks();
   const start = (l: number) => { setLv(l); setCards(deal(LEVELS[l])); setOpen([]); setDone([]); setOver(false); };
   const flip = (i: number) => {
     if (open.length > 1 || open.includes(i) || done.includes(cards[i].id)) return;
@@ -53,20 +53,31 @@ export function Memory({ onExit }: { onExit: () => void }) {
       const d = [...done, cards[i].id];
       later(420, () => {
         void sfx('chime'); setDone(d); setOpen([]);
-        if (d.length === LEVELS[lv]) later(800, () => setOver(true));
+        if (d.length < LEVELS[lv]) return;
+        if (lv + 1 === LEVELS.length) { later(800, () => setOver(true)); return; }
+        void sfx('win'); fire(W / 2, H / 2, 'star', 16, 360); fire(W / 2, H / 2 + 60, 'heart', 10, 300);
+        later(1500, () => start(lv + 1));
       });
     } else later(950, () => setOpen([]));
   };
-  const n = cards.length, cols = wide ? n / 2 : 2, rows = n / cols, gap = 14;
-  const cw = Math.min(wide ? 200 : 170, (W - 40 - gap * (cols - 1)) / cols), ch = Math.min(cw * 1.15, (H - 170 - gap * (rows - 1)) / rows);
+  const n = cards.length, gap = n > 8 ? 10 : 14, most = wide ? 190 : 170;
+  // Chọn số cột cho lá bài to nhất; hàng cuối bị lẻ thì kém ưu tiên hơn.
+  const { cols, cw, ch } = [2, 3, 4, 5, 6, 7, 8].map((c) => {
+    const r = Math.ceil(n / c), w = Math.min(most, (W - 36 - gap * (c - 1)) / c, (H - 170 - gap * (r - 1)) / r / 1.05);
+    return { cols: c, cw: w, ch: Math.min(w * 1.15, (H - 170 - gap * (r - 1)) / r), good: w * (n % c ? 0.9 : 1) };
+  }).reduce((a, b) => (b.good > a.good ? b : a));
+  const rows = Math.ceil(n / cols);
   return (
     <>
       <Backdrop draw={(a, b) => R(0, 0, a, b, '#FCDDE7') + R(0, b - 120, a, 120, '#F9BDD1')} />
-      <GameBar onExit={onExit} />
-      <At x={(W - cw * cols - gap * (cols - 1)) / 2} y={Math.max(120, (H + 90 - ch * rows - gap * (rows - 1)) / 2)} w={cw * cols + gap * (cols - 1) + 0.5} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: gap * s }}>
+      <GameBar onExit={onExit}>
+        <View accessibilityLabel={`Màn ${lv + 1} trên ${LEVELS.length}`} style={{ flexDirection: 'row', gap: 6 * s }}>{LEVELS.map((l, i) => <View key={l} style={{ opacity: i < lv ? 1 : i === lv ? 0.75 : 0.25, transform: [{ scale: i === lv ? 1.25 : 1 }] }}><Icon name="star" size={24} /></View>)}</View>
+      </GameBar>
+      <At x={(W - cw * cols - gap * (cols - 1)) / 2} y={Math.max(120, (H + 90 - ch * rows - gap * (rows - 1)) / 2)} w={cw * cols + gap * (cols - 1) + 0.5} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: gap * s }}>
         {cards.map((c, i) => <View key={`${lv}-${i}-${c.id}`}><Card w={cw} h={ch} art={c.art} vb={c.vb} name={c.name} done={done.includes(c.id)} up={open.includes(i) || done.includes(c.id)} onPress={() => flip(i)} /></View>)}
       </At>
-      {over && <Finish game="memory" onExit={onExit} onAgain={() => start((lv + 1) % LEVELS.length)} />}
+      <Sparks items={sparks} />
+      {over && <Finish game="memory" onExit={onExit} onAgain={() => start(0)} />}
     </>
   );
 }

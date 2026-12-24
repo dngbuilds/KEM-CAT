@@ -2,6 +2,8 @@
  * Mọi câu mèo Kem nói. Mỗi câu ở ALL_LINES có một bản thu sẵn trong audio/clips.ts.
  * Sửa hay thêm câu thì chạy lại tools/voice/make-clips.py; câu chưa thu sẽ được đọc bằng giọng của máy.
  */
+import { PRIZE_NAMES } from './prizeNames.ts';
+
 export const NUMBERS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm'];
 export const FOOD_SAY = {
   fish: ['con cá', 'xanh dương'], melon: ['miếng dưa hấu', 'đỏ'], pho: ['tô phở', 'cam'], milk: ['hộp sữa', 'trắng'], banhmi: ['ổ bánh mì', 'nâu'], kem: ['cây kem', 'hồng'],
@@ -36,6 +38,10 @@ export const STORY = [
   'Chúc bé ngủ ngon.',
 ];
 
+/** Ông già Noel nói bằng giọng riêng. */
+export const SANTA_SAYS = { hello: 'Hô hô hô! Ông già Noel đến rồi!', tap: 'Bé chạm vào hộp quà nhé!', again: 'Ông còn nhiều quà lắm!', rare: 'Hô hô hô! Quà đặc biệt đây!' };
+export const gotPrize = (id: string) => `Bé được ${PRIZE_NAMES[id]}!`;
+
 const name = (id: FoodId) => FOOD_SAY[id][0], color = (id: FoodId) => FOOD_SAY[id][1];
 /** Tên bản thu: chữ thường, bỏ dấu câu ở cuối. */
 export const clipKey = (text: string) => text.normalize('NFC').trim().toLowerCase().replace(/[.!?]+$/, '');
@@ -49,4 +55,5 @@ export const ALL_LINES = [...new Set([
   ...COUNT_IDS.map((f) => thisIs(name(f))),
   ...FOOD_WORDS.map(name), name('fish'), ...Object.values(WORDS),
   ...PRAISE, LESSON_START, LESSON_END, ...STORY,
+  ...Object.values(SANTA_SAYS), ...Object.keys(PRIZE_NAMES).map(gotPrize),
 ])];

@@ -17,6 +17,7 @@ ap.add_argument('--jobs', type=int, default=4)
 A = ap.parse_args()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 VOICE, LIFT = 3, 1.06            # giọng nữ, nâng cao một chút cho giống mèo con
+SANTA = (5, 0.94)                 # giọng ông già Noel: giọng nam, hạ thấp một chút
 SPEEDS = [0.9, 0.85, 0.95, 0.8, 1.0]
 KBPS = 32
 
@@ -29,8 +30,9 @@ def distance(a, b):
         row = new
     return row[-1]
 
-def init():
-    global np, so, tts, asr
+def init(santa):
+    global np, so, tts, asr, SANTA_LINES
+    SANTA_LINES = set(santa)
     import numpy as np, sherpa_onnx as so
     t, a = A.tts.rstrip('/') + '/', A.asr.rstrip('/') + '/'
     tts = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=1, supertonic=so.OfflineTtsSupertonicModelConfig(
@@ -61,14 +63,15 @@ def make(line):
     text = line[0].upper() + line[1:]
     if text[-1] not in '.!?': text += '.'
     bare = text.rstrip('.!?')
+    voice, lift = SANTA if line in SANTA_LINES else (VOICE, LIFT)
     best = None
     # Từ đơn để bé học theo thì đọc chậm hơn.
     speeds = [0.75, 0.8, 0.7, 0.85] if len(line.split()) <= 3 and line[-1] not in '.!?' else SPEEDS
     # Câu nào máy nghe chưa ra thì thử thêm tốc độ khác, dấu câu khác (dấu câu làm đổi ngữ điệu cuối).
     for text, speed in [(e, v) for e in (text, bare + '!', bare + ',', bare) for v in speeds]:
-        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = VOICE, speed, 12, {'lang': 'vi'}
+        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = voice, speed, 12, {'lang': 'vi'}
         o = tts.generate(text, g)
-        y, sr = tidy(np.array(o.samples, dtype=np.float32), o.sample_rate), int(o.sample_rate * LIFT)
+        y, sr = tidy(np.array(o.samples, dtype=np.float32), o.sample_rate), int(o.sample_rate * lift)
         heard = hear(y, sr); wrong = distance(words(line), words(heard))
         if best is None or wrong < best[0]: best = (wrong, speed, heard, y, sr)
         if not wrong: break
@@ -82,9 +85,9 @@ def path(line): return os.path.join(A.work, hashlib.sha1(line.encode()).hexdiges
 
 if __name__ == '__main__':
     os.makedirs(A.work, exist_ok=True)
-    js = "import { ALL_LINES, clipKey } from './src/lines.ts'; console.log(JSON.stringify(ALL_LINES.map((l) => [clipKey(l), l])))"
-    lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=ROOT, stderr=subprocess.DEVNULL))
-    with mp.Pool(A.jobs, init) as pool:
+    js = "import { ALL_LINES, SANTA_SAYS, clipKey } from './src/lines.ts'; console.log(JSON.stringify([ALL_LINES.map((l) => [clipKey(l), l]), Object.values(SANTA_SAYS)]))"
+    lines, santa = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=ROOT, stderr=subprocess.DEVNULL))
+    with mp.Pool(A.jobs, init, (santa,)) as pool:
         got = []
         for r in pool.imap_unordered(make, [l for _, l in lines]):
             got.append(r)
