@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -11,6 +12,7 @@ import { voice, type Mode } from '../audio/voice';
 import { deal, praise, type Word } from '../learn';
 import { LESSON_END, LESSON_START } from '../lines';
 import { useGame } from '../store';
+import { useBar } from '../ui/Bar';
 import { Combo, spotAt, type Hit } from '../touch';
 import { Cat, type Eyes, type Mouth, type Pose } from '../ui/Cat';
 import { useMouth, useSparks, useTimer } from '../ui/hooks';
@@ -67,8 +69,10 @@ function Pow({ x, y, big }: PowAt) {
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', zIndex: 20, left: (x - d / 2) * s, top: (y - d / 2) * s }, st]}><Art body={BANG} vb="0 0 100 100" w={d * s} h={d * s} /></Animated.View>;
 }
 
-export function Home() {
-  const { W, H, wide, cx, s } = useStage();
+/** covered: tủ đồ đang mở đè lên. */
+export function Home({ covered }: { covered: boolean }) {
+  const router = useRouter(), { phone } = useBar();
+  const { W, H, wide, cx, s, top } = useStage();
   const outfit = useGame((g) => g.outfit), kind = useGame((g) => g.voice), setVoice = useGame((g) => g.setVoice), add = useGame((g) => g.add);
   const [mode, setMode] = useState<Mode>(voice.mode);
   const [blocked, setBlocked] = useState(false);
@@ -99,6 +103,7 @@ export function Home() {
     void sfx('win'); setAct({ eyes: 'happy', pose: 'up' });
     turn(1500, () => void tell(`${LESSON_END} ${praise()}`).then(() => { setAct(null); if (live.current === l) stopLesson(); }));
   }, [show, tell, turn, stopLesson]);
+  useEffect(() => { if (covered && live.current) stopLesson(); }, [covered, stopLesson]);
   const startLesson = () => {
     if (lesson) return stopLesson();
     void voice.start(true).then((ok) => { setBlocked(!ok); show(deal(), 0, `${LESSON_START} `); });
@@ -211,6 +216,7 @@ export function Home() {
       <View {...finger} accessible accessibilityRole="image" accessibilityLabel="Mèo Kem"
         style={{ position: 'absolute', left: (x + 20 * k) * s, top: y * s, width: 280 * k * s, height: 392 * k * s, touchAction: 'none' } as ViewStyle} />
       <Falling near />
+      {phone && <At x={W - 14 - 64} y={top + 62} z={6}><Btn label="Tủ đồ" w={64} onPress={() => router.navigate('/wear')}><Icon name="wear" size={42} /></Btn></At>}
       <ThemePicker />
       {pow && <Pow key={pow.id} {...pow} />}
       <At x={cx - 150} y={wide ? H - 106 : H - 250}>

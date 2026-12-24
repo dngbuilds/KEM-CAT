@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Art } from '../art/Art';
 import { C, E, G, P, R } from '../art/draw';
 import { CAT, ICONS, PROPS } from '../art/generated';
@@ -36,12 +37,12 @@ const GAMES = [
 ];
 const GIFT = (() => { const g = giftWrap('#2E8B57', '#1F6A40', C.yellow); return g.box + g.lid; })();
 
+/** Màn của từng trò, theo tên trong đường dẫn /play/… */
+export const playOf = (id: string) => (id === 'santa' ? Santa : GAMES.find((g) => g.id === id)?.Play);
+
 export function Games() {
   const { W, H, wide, s } = useStage();
-  const now = useGame((g) => g.play), open = useGame((g) => g.open), best = useGame((g) => g.best);
-  if (now === 'santa') return <Santa onExit={() => open(null)} />;
-  const Play = GAMES.find((g) => g.id === now)?.Play;
-  if (Play) return <Play onExit={() => open(null)} />;
+  const router = useRouter(), open = (id: string) => router.navigate(`/play/${id}`), best = useGame((g) => g.best);
   const area = wide ? W - 130 : W, cols = 3, rows = Math.ceil(GAMES.length / cols), gap = wide ? 20 : 10, bh = wide ? 116 : 96, y = wide ? 112 : 124;
   const w = wide ? 260 : (Math.min(W, 460) - 28 - gap * 2) / 3, h = Math.min(w * (wide ? 0.95 : 1.36), (H - y - bh - gap * rows - (wide ? 30 : 104)) / rows), len = w * cols + gap * (cols - 1), pic = Math.min(w - 16, (h - (wide ? 58 : 46)) * 1.12);
   return (

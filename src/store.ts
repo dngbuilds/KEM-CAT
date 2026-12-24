@@ -8,7 +8,6 @@ import type { Voice } from './audio/dsp';
 export type Slot = 'skin' | 'hair' | 'dress' | 'top' | 'skirt' | 'pants' | 'shoes' | 'hat' | 'glass' | 'paint' | 'neck' | 'hand' | 'back';
 export type Outfit = Partial<Record<Slot, string>>;
 export type Stat = 'food' | 'clean' | 'energy' | 'fun';
-export type Room = 'home' | 'food' | 'bath' | 'sleep' | 'game' | 'wear';
 
 const BARE: Outfit = { skin: 'hong', hat: 'flower' };
 /** Đồ nào phải cởi ra khi mặc món mới. */
@@ -68,26 +67,23 @@ export function decay(s: Record<Stat, number>, minutes: number) {
 }
 
 type State = {
-  room: Room; outfit: Outfit; voice: Voice; stats: Record<Stat, number>; at: number; /** Số yêu cầu bé đã làm xong trong bếp, để tăng dần số đếm. */ learned: number; best: Record<string, number>;
-  /** Đang ở màn chiếm trọn màn hình (mini game, đánh răng): ẩn thanh phòng và đồng hồ. */
+  outfit: Outfit; voice: Voice; stats: Record<Stat, number>; at: number; /** Số yêu cầu bé đã làm xong trong bếp, để tăng dần số đếm. */ learned: number; best: Record<string, number>;
+  /** Đang đánh răng: ẩn thanh phòng và đồng hồ. Mini game thì nhìn theo đường dẫn, xem ui/Room.tsx. */
   full: boolean; setFull(v: boolean): void;
-  /** Trò đang mở trong phòng trò chơi. */ play: string | null; open(id: string | null): void;
   /** Quà ông già Noel đã nhận. */ gifts: string[]; gift(id: string): void; /** Bắt đầu bộ sưu tập mới. */ emptyGifts(): void;
   /** Kem đang ngủ để bé nghỉ mắt, tới lúc này thì dậy. */ restUntil: number | null; rest(until: number | null): void;
-  go(r: Room): void; setVoice(v: Voice): void; use(id: string): void; dress(o: Outfit): void;
+  setVoice(v: Voice): void; use(id: string): void; dress(o: Outfit): void;
   /** Khung cảnh bé chọn; null là chưa chọn. */ theme: Theme | null; setTheme(t: Theme): void;
   add(k: Stat, n: number): void; tick(): void; score(game: string, n: number): boolean; learn(): void;
 };
 export const useGame = create<State>()(
   persist(
     (set, get) => ({
-      room: 'home', outfit: BARE, voice: 'cat', stats: { food: 60, clean: 55, energy: 70, fun: 70 }, at: Date.now(), learned: 0, best: {},
+      outfit: BARE, voice: 'cat', stats: { food: 60, clean: 55, energy: 70, fun: 70 }, at: Date.now(), learned: 0, best: {},
       theme: null, setTheme: (theme) => set({ theme }),
       full: false, setFull: (full) => set({ full }),
-      play: null, open: (id) => set((s) => ({ play: id, full: !!id, room: id ? 'game' : s.room })),
       gifts: [], emptyGifts: () => set({ gifts: [] }), gift: (id) => set((s) => (s.gifts.includes(id) ? {} : { gifts: [...s.gifts, id] })),
-      restUntil: null, rest: (restUntil) => set(restUntil ? { restUntil, room: 'sleep', play: null, full: true } : { restUntil: null, full: false }),
-      go: (room) => set({ room, full: false, play: null }),
+      restUntil: null, rest: (restUntil) => set({ restUntil }),
       setVoice: (voice) => set({ voice }),
       use: (id) => set((s) => ({ outfit: wear(s.outfit, id) })),
       dress: (outfit) => set({ outfit }),

@@ -262,6 +262,7 @@ export function Bath() {
   const wall = useMemo(() => wallLights(W, wide ? 120 : top + 124, wide ? 4 : 2), [W, wide, top]);
   const tubBulbs = useMemo(() => Array.from({ length: 13 }, (_, i) => ({ x: cx + (i - 6) * tw * 0.068, y: rim + 58 * tk, c: LED[i % LED.length] })), [cx, tw, rim, tk]);
   const front = useMemo(() => dirt.map((h, i) => (h ? mudArt(...MUD[i], h) : '')).join(''), [dirt]);
+  useEffect(() => () => setFull(false), [setFull]);
   if (teeth) return <Teeth onDone={() => { setTeeth(false); setFull(false); }} />;
   const bw = wide ? 96 : 76, bh = wide ? 96 : 78, gap = wide ? 16 : 10, len = bw * 4 + gap * 3, bx = cx - len / 2, by = wide ? H - 36 - bh : H - 112 - bh;
   const order = TOOLS.findIndex(([t]) => t === step);

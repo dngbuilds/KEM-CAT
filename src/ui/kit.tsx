@@ -9,7 +9,7 @@ import { C, E, G } from '../art/draw';
 import { ICONS } from '../art/generated';
 import { HAND } from '../art/scenes';
 import { sfx } from '../audio/sfx';
-import { useGame, type Room, type Stat } from '../store';
+import { useGame, type Stat } from '../store';
 import { At, useStage } from './stage';
 
 export const buzz = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); };
@@ -40,25 +40,6 @@ export function Btn({ label, onPress, w, h = w, bg = C.cream, r, children, style
         width: w * s, height: h * s, borderRadius: (r ?? w / 3) * s, backgroundColor: bg, alignItems: 'center', justifyContent: 'center',
         transform: [{ scale: pressed ? 0.92 : 1 }],
       }, lift, style]}>{children}</Pressable>
-  );
-}
-
-const ROOMS: [Room, string][] = [['home', 'Phòng khách'], ['food', 'Bếp'], ['bath', 'Phòng tắm'], ['sleep', 'Phòng ngủ'], ['game', 'Trò chơi'], ['wear', 'Tủ đồ']];
-export function Nav() {
-  const { wide, W, H, s } = useStage();
-  const room = useGame((g) => g.room), go = useGame((g) => g.go);
-  const big = wide ? 72 : 54, gap = wide ? 16 : 8;
-  const len = big * 6 + gap * 5;
-  return (
-    <At x={wide ? W - 28 - big : (W - len) / 2} y={wide ? (H - len) / 2 : H - 34 - big} z={5}
-      style={{ flexDirection: wide ? 'column' : 'row', gap: gap * s }}>
-      {ROOMS.map(([id, name]) => (
-        <Btn key={id} label={name} w={big} on={room === id} bg={room === id ? C.yellow : C.cream} onPress={() => go(id)}
-          style={room === id && !wide ? { top: -6 * s } : undefined}>
-          <Icon name={id} size={big * 0.6} />
-        </Btn>
-      ))}
-    </At>
   );
 }
 

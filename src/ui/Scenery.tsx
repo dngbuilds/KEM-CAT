@@ -1,4 +1,5 @@
 /** Khung cảnh phòng khách: nền theo mùa, tuyết rơi, đồ vật cử động và chạm được. */
+import { useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useFrameCallback, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -213,7 +214,7 @@ const TUNE: Record<Theme, Sound> = { pink: 'magic', noel: 'carol', tet: 'drum', 
 const GIFT_ICON = (() => { const g = giftWrap('#E8404F', '#A32232', '#FFFFFF'); return g.box + g.lid; })();
 export function ThemePicker() {
   const { W, H, wide, top, s } = useStage();
-  const theme = useTheme(), pick = useGame((g) => g.setTheme), play = useGame((g) => g.open);
+  const theme = useTheme(), pick = useGame((g) => g.setTheme), router = useRouter();
   const [open, setOpen] = useState(false);
   const choose = useCallback((t: Theme) => { buzz(); pick(t); void sfx(TUNE[t]); setOpen(false); }, [pick]);
   const cols = wide ? 3 : 2, cw = wide ? 250 : 156, ch = wide ? 236 : 176, gap = wide ? 24 : 16, pad = wide ? 28 : 18;
@@ -221,7 +222,7 @@ export function ThemePicker() {
   return (
     <>
       <At x={wide ? 392 : 14} y={wide ? top - 2 : top + 62} z={6}><Btn label="Đổi khung cảnh" w={wide ? 72 : 56} onPress={() => setOpen(true)}><Icon name="scene" size={wide ? 48 : 38} /></Btn></At>
-      <At x={wide ? 478 : 14} y={wide ? top - 2 : top + 130} z={6}><Btn label="Quà ông già Noel" w={wide ? 72 : 56} bg={C.yellow} onPress={() => play('santa')}><Art body={GIFT_ICON} vb="0 0 200 190" w={(wide ? 50 : 40) * s} h={(wide ? 48 : 38) * s} /></Btn></At>
+      <At x={wide ? 478 : 14} y={wide ? top - 2 : top + 130} z={6}><Btn label="Quà ông già Noel" w={wide ? 72 : 56} bg={C.yellow} onPress={() => router.navigate('/play/santa', { withAnchor: true })}><Art body={GIFT_ICON} vb="0 0 200 190" w={(wide ? 50 : 40) * s} h={(wide ? 48 : 38) * s} /></Btn></At>
       {open && (
         <Animated.View entering={FadeIn.duration(160)} style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={() => setOpen(false)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(40,20,50,0.55)' }]} />

@@ -4,22 +4,19 @@ import { Baloo2_700Bold } from '@expo-google-fonts/baloo-2/700Bold';
 import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { useKeepAwake } from 'expo-keep-awake';
+import { useRouter } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeIn, withTiming } from 'react-native-reanimated';
+import { withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Bath } from './src/rooms/Bath';
-import { Games } from './src/rooms/Games';
-import { Home } from './src/rooms/Home';
-import { Kitchen } from './src/rooms/Kitchen';
-import { Sleep } from './src/rooms/Sleep';
-import { Wardrobe } from './src/rooms/Wardrobe';
-import { voice } from './src/audio/voice';
-import { useGame } from './src/store';
-import { Meters, Nav } from './src/ui/kit';
-import { StageProvider } from './src/ui/stage';
-import { useRest } from './src/ui/useRest';
-import { voiceMouth } from './src/ui/voiceMouth';
+import { C } from '../art/draw';
+import { voice } from '../audio/voice';
+import { useGame } from '../store';
+import { Bar, useBar, useFull } from '../ui/Bar';
+import { StageProvider } from '../ui/stage';
+import { useRest } from '../ui/useRest';
+import { voiceMouth } from '../ui/voiceMouth';
 
 /** Kem luôn nghe từ lúc mở game, ở mọi phòng. Rời app thì tắt mic ngay. */
 function useEar() {
@@ -40,27 +37,37 @@ function useEar() {
   };
 }
 
+const TABS = [
+  { name: '(home)', label: 'Nhà', icon: require('../../assets/tabs/home.png') },
+  { name: 'food', label: 'Bếp', icon: require('../../assets/tabs/food.png') },
+  { name: 'bath', label: 'Tắm', icon: require('../../assets/tabs/bath.png') },
+  { name: 'sleep', label: 'Ngủ', icon: require('../../assets/tabs/sleep.png') },
+  { name: 'play', label: 'Chơi', icon: require('../../assets/tabs/game.png') },
+];
+
 function Rooms() {
-  const room = useGame((g) => g.room), full = useGame((g) => g.full), tick = useGame((g) => g.tick);
+  const tick = useGame((g) => g.tick), resting = useGame((g) => !!g.restUntil);
+  const full = useFull(), { system } = useBar(), router = useRouter();
   useEffect(() => { tick(); const t = setInterval(tick, 20000); return () => clearInterval(t); }, [tick]);
   const onTouch = useEar();
-  useRest();
+  useRest(full);
+  useEffect(() => { if (resting) router.navigate('/sleep'); }, [resting, router]);
   return (
     <View style={StyleSheet.absoluteFill} onStartShouldSetResponderCapture={onTouch}>
-      <Animated.View key={room} entering={FadeIn.duration(220)} style={StyleSheet.absoluteFill}>
-        {room === 'home' && <Home />}
-        {room === 'food' && <Kitchen />}
-        {room === 'bath' && <Bath />}
-        {room === 'sleep' && <Sleep />}
-        {room === 'game' && <Games />}
-        {room === 'wear' && <Wardrobe />}
-      </Animated.View>
-      {!full && <><Meters /><Nav /></>}
+      <NativeTabs hidden={!system || full} minimizeBehavior="never" tintColor={C.rose} labelStyle={{ fontFamily: 'Baloo2_700Bold', fontSize: 12 }}>
+        {TABS.map((t) => (
+          <NativeTabs.Trigger key={t.name} name={t.name} disableAutomaticContentInsets disableScrollToTop>
+            <NativeTabs.Trigger.Icon src={t.icon} renderingMode="original" />
+            <NativeTabs.Trigger.Label>{t.label}</NativeTabs.Trigger.Label>
+          </NativeTabs.Trigger>
+        ))}
+      </NativeTabs>
+      <Bar />
     </View>
   );
 }
 
-export default function App() {
+export default function Layout() {
   useKeepAwake();
   const [fonts, failed] = useFonts({ Baloo2_700Bold, Baloo2_800ExtraBold });
   const [loaded, setLoaded] = useState(useGame.persist.hasHydrated());

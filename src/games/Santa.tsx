@@ -181,6 +181,8 @@ export function Santa({ onExit }: { onExit: () => void }) {
   const step = useTimer(), nudge = useTimer(), speak = useTimer(), booms = useRef<ReturnType<typeof setTimeout>[]>([]);
   /** Lượt đang mừng; -1 khi bé đã chuyển sang việc khác. */
   const now = useRef(-1);
+  /** Bé còn ở màn này không: câu nói xong sau khi đã rời thì thôi. */
+  const here = useRef(true);
   const rare = RARE.includes(prize.id), no = PRIZE_IDS.indexOf(prize.id);
 
   const papa = useCallback((text: string) => { chew(Math.ceil(text.length / 5), 130); return say(text); }, [chew]);
@@ -188,11 +190,12 @@ export function Santa({ onExit }: { onExit: () => void }) {
   const kem = useCallback((text: string) => { purr(Math.ceil(text.length / 5), 130); return say(text); }, [purr]);
   const offer = useCallback((line: string) => { setPhase('box'); setTaps(0); void sfx('boing'); speak(500, () => void papa(line)); nudge(3200, () => setHint(true)); }, [papa, speak, nudge]);
   useEffect(() => {
+    here.current = true;
     voice.restMs = 1200;
     ready(SANTA_SAYS.hello, SANTA_SAYS.tap, gotPrize(prize.id));
-    void sfx('jingle'); step(1500, () => void papa(SANTA_SAYS.hello).then(() => { if (useGame.getState().play === 'santa') void kem(HELLO_SANTA).then(() => step(100, () => offer(SANTA_SAYS.tap))); }));
+    void sfx('jingle'); step(1500, () => void papa(SANTA_SAYS.hello).then(() => { if (here.current) void kem(HELLO_SANTA).then(() => step(100, () => offer(SANTA_SAYS.tap))); }));
     const list = booms.current;
-    return () => { voice.restMs = REST_MS; hush(); list.forEach(clearTimeout); };
+    return () => { here.current = false; voice.restMs = REST_MS; hush(); list.forEach(clearTimeout); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shoot = useCallback((list: Omit<Shell, 'id'>[]) => {
@@ -220,7 +223,7 @@ export function Santa({ onExit }: { onExit: () => void }) {
     void sfx('tada'); gift(prize.id); add('fun', 12); purr(4, 160); show();
     const line = `${rare ? `${SANTA_SAYS.rare} ` : ''}${gotPrize(prize.id)}`;
     const full = useGame.getState().gifts.length >= PRIZE_IDS.length;
-    speak(900, () => void papa(line).then(() => { if (!full && round % 3 === 0 && now.current === round && useGame.getState().play === 'santa') void kem(THANK_SANTA); if (full && useGame.getState().play === 'santa' && useGame.getState().gifts.length) { void sfx('win'); show(); speak(300, () => void papa(SANTA_SAYS.full)); } }));
+    speak(900, () => void papa(line).then(() => { if (!full && round % 3 === 0 && now.current === round && here.current) void kem(THANK_SANTA); if (full && here.current && useGame.getState().gifts.length) { void sfx('win'); show(); speak(300, () => void papa(SANTA_SAYS.full)); } }));
     step(2300, () => setCan(true));
   };
   const again = () => {
