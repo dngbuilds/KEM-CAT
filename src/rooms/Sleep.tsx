@@ -7,6 +7,7 @@ import { BLANKET, NIGHTCAP, bedroom } from '../art/scenes';
 import type { Playing } from '../audio/device';
 import { hush as quiet, say } from '../audio/say';
 import { sfx } from '../audio/sfx';
+import { DROWSY, RESTED, SHUSH } from '../lessons';
 import { STORY } from '../lines';
 import { useGame } from '../store';
 import { spotAt, type Hit } from '../touch';
@@ -34,6 +35,8 @@ const WAKE: Record<'glad' | 'jolt' | 'cry' | 'soothed', { eyes: Eyes; mouth: Mou
 export function Sleep() {
   const { H, wide, cx, s } = useStage();
   const outfit = useGame((g) => g.outfit), add = useGame((g) => g.add), energy = useGame((g) => g.stats.energy);
+  /** Giờ nghỉ mắt: Kem ngủ tới hết giờ, chạm vào chỉ suỵt chứ không dậy. */
+  const restUntil = useGame((g) => g.restUntil), rest = useGame((g) => g.rest);
   const [asleep, setAsleep] = useState(false);
   const [doing, setDoing] = useState<'song' | 'story' | null>(null);
   /** Kem vừa bị đánh thức: vui, giật mình, đang khóc, hay vừa được dỗ. */
@@ -57,6 +60,18 @@ export function Sleep() {
     const t = setInterval(() => add('energy', 2), 1000);
     return () => clearInterval(t);
   }, [asleep, add]);
+
+  const resting = restUntil !== null;
+  useEffect(() => {
+    if (!restUntil) return;
+    hush(); setAsleep(false); void sfx('yawn'); chew(1, 550);
+    later(1300, () => void say(DROWSY).then(() => { if (useGame.getState().restUntil) setAsleep(true); }));
+    const t = setInterval(() => {
+      if (Date.now() < restUntil) return;
+      clearInterval(t); rest(null); setAsleep(false); setHop((n) => n + 1); void say(RESTED);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [restUntil]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lamp = () => {
     if (asleep) { wake(); return; }
@@ -86,6 +101,7 @@ export function Sleep() {
     void sfx('purr'); setHop((n) => n + 1); fire(cx, by - 100, 'heart', sad ? 9 : 4, sad ? 220 : undefined);
   };
   const touch = (e: GestureResponderEvent) => {
+    if (resting) { if (asleep) void say(SHUSH); return; }
     if (!asleep) return pet();
     const spot = spotAt((e.nativeEvent.pageX / s - x) / k, (e.nativeEvent.pageY / s - y) / k);
     if (spot && ['face', 'top', 'nose', 'ear'].includes(spot.part)) fright(spot.side); else wake();
@@ -124,11 +140,11 @@ export function Sleep() {
       <Pressable accessibilityRole="button" accessibilityLabel={asleep ? 'Đánh thức mèo Kem' : 'Vuốt ve mèo Kem'}
         onPress={touch}
         style={{ position: 'absolute', left: (cx - 150) * s, top: (by - 150) * s, width: 300 * s, height: 330 * s, zIndex: 7 }} />
-      <At x={cx - len / 2} y={wide ? H - 36 - th : H - 112 - th} z={10} style={{ flexDirection: 'row', gap: 12 * s }}>
+      {!resting && <At x={cx - len / 2} y={wide ? H - 36 - th : H - 112 - th} z={10} style={{ flexDirection: 'row', gap: 12 * s }}>
         <Btn label={asleep ? 'Bật đèn' : 'Tắt đèn'} w={tw} h={th} r={24} bg={asleep ? '#B9A7E6' : C.yellow} quiet onPress={lamp}><Icon name="lamp" size={46} /></Btn>
         <Btn label="Hát ru" w={tw} h={th} r={24} on={doing === 'song'} bg={doing === 'song' ? C.yellow : C.cream} quiet onPress={() => void sing()}><Icon name="note" size={46} /></Btn>
         <Btn label="Kể chuyện" w={tw} h={th} r={24} on={doing === 'story'} bg={doing === 'story' ? C.yellow : C.cream} quiet onPress={tell}><Icon name="book" size={46} /></Btn>
-      </At>
+      </At>}
       <Sparks items={sparks} />
     </>
   );

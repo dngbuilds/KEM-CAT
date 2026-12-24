@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { EN } from '../english';
 import { clipKey, parts } from '../lines';
 import { CLIPS } from './clips';
 import { loadClip, openSpeaker, playClip, type Playing } from './device';
@@ -31,7 +32,8 @@ async function machine(text: string): Promise<Playing> {
     const guard = setTimeout(res, 1800 + text.length * 130);
     end = () => { clearTimeout(guard); res(); };
   });
-  Speech.speak(text, { language: 'vi-VN', rate: 0.85, pitch: 1.1, onDone: () => end(), onStopped: () => end(), onError: () => end() });
+  const en = text.startsWith(EN);
+  Speech.speak(en ? text.slice(EN.length) : text, { language: en ? 'en-US' : 'vi-VN', rate: 0.85, pitch: 1.1, onDone: () => end(), onStopped: () => end(), onError: () => end() });
   return { done, stop: () => { void Speech.stop(); end(); } };
 }
 

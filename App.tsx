@@ -18,6 +18,7 @@ import { voice } from './src/audio/voice';
 import { useGame } from './src/store';
 import { Meters, Nav } from './src/ui/kit';
 import { StageProvider } from './src/ui/stage';
+import { useRest } from './src/ui/useRest';
 import { voiceMouth } from './src/ui/voiceMouth';
 
 /** Kem luôn nghe từ lúc mở game, ở mọi phòng. Rời app thì tắt mic ngay. */
@@ -43,6 +44,7 @@ function Rooms() {
   const room = useGame((g) => g.room), full = useGame((g) => g.full), tick = useGame((g) => g.tick);
   useEffect(() => { tick(); const t = setInterval(tick, 20000); return () => clearInterval(t); }, [tick]);
   const onTouch = useEar();
+  useRest();
   return (
     <View style={StyleSheet.absoluteFill} onStartShouldSetResponderCapture={onTouch}>
       <Animated.View key={room} entering={FadeIn.duration(220)} style={StyleSheet.absoluteFill}>

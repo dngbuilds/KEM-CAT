@@ -11,6 +11,8 @@ import { sfx } from '../audio/sfx';
 import { REST_MS, voice } from '../audio/voice';
 import { Bag } from '../bag';
 import { SANTA_SAYS, gotPrize } from '../lines';
+import { sayEnglish } from '../english';
+import { HELLO_SANTA, THANK_SANTA } from '../lessons';
 import { PRIZE_IDS, RARE } from '../prizeNames';
 import { useGame } from '../store';
 import { Cat } from '../ui/Cat';
@@ -116,7 +118,7 @@ function Reveal({ prize, x, y, from, size, rare }: { prize: Prize; x: number; y:
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: ((from - y) * (1 - p.value) - 9 * bob.value) * s }, { scale: 0.1 + 0.9 * p.value }, { rotate: `${(1 - Math.min(1, p.value)) * -360 + (bob.value - 0.5) * 6}deg` }] }));
   return (
     <Animated.View style={[{ position: 'absolute', left: (x - size * 0.68) * s, top: (y - size * 0.68) * s, width: size * 1.36 * s, height: size * 1.36 * s, borderRadius: size * s, backgroundColor: rare ? '#FFF1B8' : '#FFF8E8', alignItems: 'center', justifyContent: 'center' }, st]}>
-      <Spin3D body={prize.art} vb={prize.vb} w={a * k} h={b * k} label={`Xoay ${prize.name}`} onTap={() => void say(gotPrize(prize.id))} />
+      <Spin3D body={prize.art} vb={prize.vb} w={a * k} h={b * k} label={`Xoay ${prize.name}`} onTap={() => void say(sayEnglish(prize.id))} />
     </Animated.View>
   );
 }
@@ -177,14 +179,18 @@ export function Santa({ onExit }: { onExit: () => void }) {
   const [hop, setHop] = useState(0);
   const [talk, chew] = useMouth(), [meow, purr] = useMouth();
   const step = useTimer(), nudge = useTimer(), speak = useTimer(), booms = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Lượt đang mừng; -1 khi bé đã chuyển sang việc khác. */
+  const now = useRef(-1);
   const rare = RARE.includes(prize.id), no = PRIZE_IDS.indexOf(prize.id);
 
   const papa = useCallback((text: string) => { chew(Math.ceil(text.length / 5), 130); return say(text); }, [chew]);
+  /** Kem chào và cảm ơn ông, để bé nghe quen mà nói theo. */
+  const kem = useCallback((text: string) => { purr(Math.ceil(text.length / 5), 130); return say(text); }, [purr]);
   const offer = useCallback((line: string) => { setPhase('box'); setTaps(0); void sfx('boing'); speak(500, () => void papa(line)); nudge(3200, () => setHint(true)); }, [papa, speak, nudge]);
   useEffect(() => {
     voice.restMs = 1200;
     ready(SANTA_SAYS.hello, SANTA_SAYS.tap, gotPrize(prize.id));
-    void sfx('jingle'); step(1500, () => void papa(SANTA_SAYS.hello).then(() => step(100, () => offer(SANTA_SAYS.tap))));
+    void sfx('jingle'); step(1500, () => void papa(SANTA_SAYS.hello).then(() => { if (useGame.getState().play === 'santa') void kem(HELLO_SANTA).then(() => step(100, () => offer(SANTA_SAYS.tap))); }));
     const list = booms.current;
     return () => { voice.restMs = REST_MS; hush(); list.forEach(clearTimeout); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -210,15 +216,15 @@ export function Santa({ onExit }: { onExit: () => void }) {
     const n = taps + 1;
     setTaps(n); setHop((v) => v + 1); thump(n > 1);
     if (n < TAPS) { void sfx(n === 1 ? 'bonk' : 'drum'); return; }
-    nudge(0, () => {}); speak(0, () => {}); hush(); setPhase('open'); setCan(false);
+    nudge(0, () => {}); speak(0, () => {}); hush(); now.current = round; setPhase('open'); setCan(false);
     void sfx('tada'); gift(prize.id); add('fun', 12); purr(4, 160); show();
     const line = `${rare ? `${SANTA_SAYS.rare} ` : ''}${gotPrize(prize.id)}`;
     const full = useGame.getState().gifts.length >= PRIZE_IDS.length;
-    speak(900, () => void papa(line).then(() => { if (full && useGame.getState().play === 'santa' && useGame.getState().gifts.length) { void sfx('win'); show(); speak(300, () => void papa(SANTA_SAYS.full)); } }));
+    speak(900, () => void papa(line).then(() => { if (!full && round % 3 === 0 && now.current === round && useGame.getState().play === 'santa') void kem(THANK_SANTA); if (full && useGame.getState().play === 'santa' && useGame.getState().gifts.length) { void sfx('win'); show(); speak(300, () => void papa(SANTA_SAYS.full)); } }));
     step(2300, () => setCan(true));
   };
   const again = () => {
-    hush(); booms.current.forEach(clearTimeout); booms.current = [];
+    now.current = -1; hush(); booms.current.forEach(clearTimeout); booms.current = [];
     const p = next();
     ready(SANTA_SAYS.again, gotPrize(p.id));
     setShells([]); setPrize(p); setRound((r) => r + 1); setHint(false);
@@ -260,13 +266,13 @@ export function Santa({ onExit }: { onExit: () => void }) {
       {open && can && (
         <At x={cx - 120} y={by + bw * 0.42} w={240} z={14}>
           <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', justifyContent: 'center', gap: 22 * s }}>
-            <Btn label="Chơi với quà" w={92} onPress={() => { hush(); speak(0, () => {}); setToy(prize.id); }}><Icon name={prize.gear ? 'wear' : 'game'} size={56} /></Btn>
+            <Btn label="Chơi với quà" w={92} onPress={() => { now.current = -1; hush(); speak(0, () => {}); setToy(prize.id); }}><Icon name={prize.gear ? 'wear' : 'game'} size={56} /></Btn>
             <Btn label="Mở quà nữa" w={92} bg={C.yellow} onPress={again}><Art body={NEXT} vb="0 0 200 190" w={64 * s} h={61 * s} /></Btn>
           </Animated.View>
         </At>
       )}
       <GameBar onExit={onExit}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Tủ quà, có ${gifts.length} trên ${PRIZE_IDS.length} món`} onPress={() => { buzz(); void sfx('tap'); hush(); setShelf(true); }}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Tủ quà, có ${gifts.length} trên ${PRIZE_IDS.length} món`} onPress={() => { buzz(); void sfx('tap'); now.current = -1; hush(); setShelf(true); }}
           style={[{ height: 56 * s, borderRadius: 28 * s, backgroundColor: C.cream, paddingHorizontal: 18 * s, flexDirection: 'row', alignItems: 'center', gap: 8 * s }, lift]}>
           <Art body={NEXT} vb="0 0 200 190" w={34 * s} h={32 * s} /><T size={24} heavy>{gifts.length}/{PRIZE_IDS.length}</T>
         </Pressable>

@@ -45,7 +45,7 @@ function WordCard({ word, at, of, onPress, onNext }: { word: Word; at: number; o
       <Pressable accessibilityRole="button" accessibilityLabel={`Nghe lại: ${word.word}`} onPress={() => { buzz(); onPress(); }}
         style={[{ width: w * s, height: h * s, borderRadius: 30 * s, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }, lift]}>
         <View style={{ height: pic[1] * s, justifyContent: 'center' }}><Art body={word.art} vb={word.vb} w={a * k} h={b * k} /></View>
-        <T size={wide ? 32 : 25} heavy color={C.rose}>{word.word}</T>
+        <T size={(wide ? 32 : 25) * (word.word.length > 20 ? 0.58 : word.word.length > 13 ? 0.76 : 1)} heavy color={C.rose}>{word.word}</T>
         <View style={{ flexDirection: 'row', gap: 6 * s }}>{Array.from({ length: of }, (_, i) => <View key={i} style={{ width: 9 * s, height: 9 * s, borderRadius: 5 * s, backgroundColor: i <= at ? C.yellow : '#EADFCB' }} />)}</View>
       </Pressable>
       <At x={w + 10} y={h / 2 - 28}><Btn label="Từ tiếp theo" w={56} onPress={onNext}><View style={{ transform: [{ scaleX: -1 }] }}><Icon name="back" size={28} /></View></Btn></At>

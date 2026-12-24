@@ -6,12 +6,13 @@ import { C, E, P, R, star } from '../art/draw';
 import type { Prize } from '../art/prizes';
 import { hush, say } from '../audio/say';
 import { sfx, singNote } from '../audio/sfx';
+import { english, sayEnglish } from '../english';
 import { MORE } from '../morePrizes';
 import { gotPrize } from '../lines';
 import { isWorn, useGame } from '../store';
 import { Cat, type Eyes, type Mouth, type Pose } from '../ui/Cat';
 import { useMouth, useSparks, useTimer } from '../ui/hooks';
-import { Btn, Icon, Sparks } from '../ui/kit';
+import { Btn, Icon, Sparks, T } from '../ui/kit';
 import { Spin3D } from '../ui/Spin3D';
 import { At, Backdrop, Pic, useStage } from '../ui/stage';
 
@@ -41,12 +42,15 @@ export function Toy({ prize, onClose }: { prize: Prize; onClose: () => void }) {
   const at = useCallback((ms: number, f: () => void) => { later.current.push(setTimeout(f, ms)); }, []);
   useEffect(() => {
     z.value = withSpring(1, { damping: 10, stiffness: 110 });
-    void sfx('magic'); void say(gotPrize(prize.id));
+    let here = true;
+    void sfx('magic'); void say(gotPrize(prize.id)).then(() => { if (here && !began.current) void say(sayEnglish(prize.id)); });
     const list = later.current;
-    return () => { list.forEach(clearTimeout); hush(); };
+    return () => { here = false; list.forEach(clearTimeout); hush(); };
   }, [prize.id, z]);
 
+  const began = useRef(false), tongue = useRef(0);
   const play = () => {
+    began.current = true;
     if (use === 'wear') {
       put(prize.id); setHop((n) => n + 1); chew(2, 180); void sfx('magic'); fire(cx, cy + 60, 'star', 9, 240);
       setAct({ eyes: 'happy', mouth: 'open', pose: 'up' }); end(1500, () => setAct({ eyes: 'up', mouth: 'smile', pose: 'idle' }));
@@ -101,10 +105,13 @@ export function Toy({ prize, onClose }: { prize: Prize; onClose: () => void }) {
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shade]}><Pic x={cx - size * 0.45} y={ty + size * 0.42} w={size * 0.9} h={size * 0.18} vb="0 0 200 40" body={floor} /></Animated.View>
       <Cat x={cx - cw / 2} y={cy} w={cw} outfit={outfit} talk={mouth} bounce={hop} {...act} />
       <Animated.View style={[{ position: 'absolute', left: (cx - (a * k) / 2) * s, top: (ty - (b * k) / 2) * s, zIndex: 3 }, toy]}>
-        <Spin3D body={prize.art} vb={prize.vb} w={a * k * s} h={b * k * s} label={`Xoay ${prize.name}`} onTap={() => { void sfx('pop'); void say(gotPrize(prize.id)); }} />
+        <Spin3D body={prize.art} vb={prize.vb} w={a * k * s} h={b * k * s} label={`Xoay ${prize.name}`} onTap={() => { began.current = true; void say(tongue.current++ % 2 ? gotPrize(prize.id) : sayEnglish(prize.id)); }} />
       </Animated.View>
       <At x={wide ? cx + cw * 0.55 : cx - 100} y={H - (wide ? 150 : 116)} w={200} z={12} style={{ alignItems: 'center' }}>
         <Btn label={use === 'wear' ? 'Mặc cho Kem' : 'Chơi với quà'} w={96} bg={worn ? C.cream : C.yellow} quiet onPress={play}><Icon name={use === 'wear' ? 'wear' : use === 'eat' ? 'food' : use === 'music' ? 'note' : 'game'} size={60} /></Btn>
+      </At>
+      <At x={84} y={wide ? 28 : 58} w={W - 168} z={19} style={{ alignItems: 'center' }}>
+        <View style={{ backgroundColor: C.cream, borderRadius: 26 * s, paddingHorizontal: 18 * s, paddingVertical: 3 * s, alignItems: 'center' }}><T size={wide ? 26 : 20} heavy color={C.rose}>{prize.name}</T><T size={wide ? 20 : 16}>{english(prize.id)}</T></View>
       </At>
       <At x={18} y={wide ? 24 : 54} z={20}><Btn label="Xong" w={56} onPress={onClose}><Icon name="back" size={28} /></Btn></At>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}><Sparks items={sparks} /></View>

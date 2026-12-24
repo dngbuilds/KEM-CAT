@@ -12,6 +12,7 @@ import argparse, base64, hashlib, json, multiprocessing as mp, os, re, subproces
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--tts', required=True); ap.add_argument('--asr', required=True)
+ap.add_argument('--asr-en', help='thư mục sherpa-onnx-whisper-base.en, để nghe lại tên tiếng Anh')
 ap.add_argument('--work', default='/tmp/kem-clips'); ap.add_argument('--redo', action='append', default=[])
 ap.add_argument('--tries', type=int, default=6); ap.add_argument('--jobs', type=int, default=4)
 A = ap.parse_args()
@@ -39,6 +40,10 @@ def init(santa):
         *[t + f for f in ('duration_predictor.int8.onnx', 'text_encoder.int8.onnx', 'vector_estimator.int8.onnx', 'vocoder.int8.onnx', 'tts.json', 'unicode_indexer.bin', 'voice.bin')]))))
     asr = so.OfflineRecognizer.from_transducer(encoder=a + 'encoder-epoch-12-avg-8.int8.onnx', decoder=a + 'decoder-epoch-12-avg-8.onnx',
         joiner=a + 'joiner-epoch-12-avg-8.int8.onnx', tokens=a + 'tokens.txt', num_threads=1)
+    global asr_en; asr_en = None
+    if A.asr_en:
+        e = A.asr_en.rstrip('/') + '/base.en-'
+        asr_en = so.OfflineRecognizer.from_whisper(encoder=e + 'encoder.int8.onnx', decoder=e + 'decoder.int8.onnx', tokens=e + 'tokens.txt', language='en', num_threads=1)
 
 def tidy(y, sr):
     """Cắt khoảng lặng hai đầu, cho to đều nhau, chừa một nhịp ngắn để loa kịp mở."""
@@ -52,7 +57,7 @@ def tidy(y, sr):
     f = min(n, len(y) // 4); y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f)
     return np.concatenate([np.zeros(int(sr * 0.12)), y, np.zeros(int(sr * 0.12))]).astype(np.float32)
 
-def hear(y, sr):
+def hear(y, sr, asr):
     pad = np.zeros(sr // 2, np.float32)
     s = asr.create_stream(); s.accept_waveform(sr, np.concatenate([pad, y, pad])); asr.decode_stream(s)
     return s.result.text
@@ -60,7 +65,10 @@ def hear(y, sr):
 def make(line):
     out = path(line)
     if os.path.exists(out + '.json') and line not in A.redo: return json.load(open(out + '.json'))
-    text = line[0].upper() + line[1:]
+    en = line.startswith('en|')
+    text = line[3:] if en else line
+    want = words(text)
+    text = text[0].upper() + text[1:]
     if text[-1] not in '.!?': text += '.'
     bare = text.rstrip('.!?')
     voice, lift = SANTA if line in SANTA_LINES else (VOICE, LIFT)
@@ -71,11 +79,12 @@ def make(line):
     tries = [(e, v) for e in (text, bare + '!', bare + ',', bare) for v in speeds]
     # Tên có từ mượn (tắc xi, mi crô) thì máy nghe viết kiểu khác, thử mãi cũng không khớp nên chỉ thử vài lần.
     for n, (text, speed) in enumerate(tries):
-        if n >= A.tries and best[0] <= 2: break
-        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = voice, speed, 12, {'lang': 'vi'}
+        if n >= (4 if en else A.tries) and best[0] <= 2: break
+        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = voice, speed, 12, {'lang': 'en' if en else 'vi'}
         o = tts.generate(text, g)
         y, sr = tidy(np.array(o.samples, dtype=np.float32), o.sample_rate), int(o.sample_rate * lift)
-        heard = hear(y, sr); wrong = distance(words(line), words(heard))
+        heard = hear(y, sr, asr_en if en and asr_en else asr); got = words(heard)
+        wrong = 0 if ''.join(got) == ''.join(want) else max(1, distance(want, got))
         if best is None or wrong < best[0]: best = (wrong, speed, heard, y, sr)
         if not wrong: break
     wrong, speed, heard, y, sr = best

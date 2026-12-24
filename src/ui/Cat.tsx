@@ -79,6 +79,15 @@ function Tear({ side, delay, k }: { side: number; delay: number; k: number }) {
 }
 
 const paint = (x: string, f: Fur) => x.replaceAll('%F', f[0]).replaceAll('%D', f[1]).replaceAll('%A', f[2]);
+/** Bức tranh tô màu: mỗi bộ phận một màu riêng. Khung hình: DRAW_VB. */
+export const DRAW_VB = '-6 0 312 396';
+export type Region = 'head' | 'stripe' | 'ear' | 'body' | 'belly' | 'arm' | 'foot' | 'tail' | 'bow' | 'nose';
+export const BLANK: Record<Region, string> = { head: '#FFFFFF', stripe: '#DDD3C8', ear: '#F1EAE2', body: '#F4EDE6', belly: '#FFFFFF', arm: '#EAE1D8', foot: '#DDD3C8', tail: '#EAE1D8', bow: '#D3C8BC', nose: '#CFC4B8' };
+export const coloredCat = (c: Record<Region, string>) => {
+  const f = (b: string, fur: string, line = c.stripe) => paint(b, [fur, line, fur]), flat = (b: string, color: string) => b.replace(/fill="#[0-9A-Fa-f]{6}"/g, `fill="${color}"`);
+  return f(CAT.tail, c.tail) + f(FEET2[0] + FEET2[1], c.foot, c.foot) + f(TORSO, c.body) + flat(CAT.belly, c.belly) + f(CAT.armL + CAT.armR, c.arm) + flat(CAT.bow, c.bow)
+    + f(HEAD[0] + HEAD[1], c.head) + flat(HEAD[2] + HEAD[3], c.ear) + f(SKULL, c.head) + CAT.muzzle + EYES.open + MOUTHS.smile + flat(CAT.nose, c.nose);
+};
 const part = (o: Outfit, slot: keyof Outfit, side: 'under' | 'over' | 'l' | 'r') => (o[slot] ? WEAR[slot]?.[o[slot]!]?.[side] ?? '' : '');
 
 export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = 'smile', pose = 'idle', fur, front, extraHead, talk, bounce, hit, lean, crying }: {

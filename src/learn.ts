@@ -2,7 +2,9 @@
 import { DUCK } from './art/bath';
 import { C, E, G, P } from './art/draw';
 import { DRAWERS, FOOD_ART, ICONS } from './art/generated';
+import { MORE_ART } from './art/morePrizes';
 import { Bag } from './bag';
+import { POLITE } from './lessons';
 import { COLOR_IDS, COUNTABLE, COUNT_IDS, FOOD_SAY, FOOD_WORDS, PRAISE, WORDS, askColor, askCount, type FoodId } from './lines';
 
 export type Food = { id: string; name: string; say: string; art: string; color: string; hex: string };
@@ -41,12 +43,14 @@ export type Word = { word: string; vb: string; art: string };
 const icon = (word: string, id: string): Word => ({ word, vb: '0 0 32 32', art: ICONS[id].replaceAll('currentColor', C.ink) });
 const food = (id: FoodId): Word => ({ word: FOOD[id].say, vb: '0 0 80 60', art: FOOD[id].art });
 const wear = (word: string, id: string): Word => { const it = DRAWERS.flatMap((d) => d.items).find((i) => i.id === id)!; return { word, vb: it.vb, art: it.art }; };
+const more = (word: string, id: string): Word => ({ word, vb: '-1 -1 34 34', art: MORE_ART[id] });
 const W = WORDS;
 const DECKS: Bag<Word>[] = [
   [icon(W.cat, 'catv'), icon(W.mouse, 'mouse'), icon(W.bear, 'bear'), { word: W.duck, vb: '0 -4 94 76', art: DUCK }, food('fish')],
   FOOD_WORDS.map(food),
   [wear(W.skirt, 'skirt_xeply'), wear(W.shoes, 'shoes_bupbe'), wear(W.top, 'top_tim'), wear(W.pants, 'pants_jean'), wear(W.crown, 'hat_crown'), wear(W.glasses, 'glass_heart')],
   [icon(W.home, 'home'), icon(W.soap, 'soap'), icon(W.towel, 'towel'), icon(W.brush, 'brush'), icon(W.lamp, 'lamp'), icon(W.book, 'book'), icon(W.star, 'star'), icon(W.heart, 'heart')],
+  [more(POLITE.ong, 'old-man'), more(POLITE.ba, 'old-woman'), more(POLITE.camon, 'wrapped-gift'), more(POLITE.xinloi, 'pleading-face'), more(POLITE.moi, 'cooked-rice'), more(POLITE.ngu, 'bed')],
 ].map((d) => new Bag(d));
 const decks = new Bag(DECKS);
 export const WORDS_PER_ROUND = 4;
