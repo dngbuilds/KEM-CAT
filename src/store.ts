@@ -60,7 +60,7 @@ export function cleanOutfit(o: unknown): Outfit {
 }
 
 const LOSS: Record<Stat, number> = { food: 1.2, clean: 0.7, energy: 0.8, fun: 1 }; // mỗi phút
-const FLOOR = 25; // Mướp không bao giờ đói lả hay ốm.
+const FLOOR = 25; // Kem không bao giờ đói lả hay ốm.
 export function decay(s: Record<Stat, number>, minutes: number) {
   const r = { ...s };
   for (const k of Object.keys(LOSS) as Stat[]) if (r[k] > FLOOR) r[k] = Math.max(FLOOR, r[k] - LOSS[k] * Math.max(0, minutes));

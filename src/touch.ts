@@ -1,4 +1,4 @@
-/** Chạm vào đâu trên người Mướp thì ra bộ phận nào. Toạ độ theo khung vẽ 300 x 390 của mèo. */
+/** Chạm vào đâu trên người Kem thì ra bộ phận nào. Toạ độ theo khung vẽ 300 x 390 của mèo. */
 export type Part = 'face' | 'top' | 'nose' | 'ear' | 'belly' | 'hand' | 'foot' | 'tail';
 /** side: -1 là bên trái màn hình, 1 là bên phải. */
 export type Spot = { part: Part; side: -1 | 1 };
@@ -20,7 +20,7 @@ export function spotAt(x: number, y: number): Spot | null {
   return null;
 }
 
-/** Bao nhiêu cái liền nhau vào mặt thì Mướp choáng, ngã lăn ra. */
+/** Bao nhiêu cái liền nhau vào mặt thì Kem choáng, ngã lăn ra. */
 export const KO_AT = 5;
 const GAP = 1300;
 export class Combo {

@@ -14,12 +14,12 @@ import { Btn, Icon, Sparks } from '../ui/kit';
 import { At, Backdrop, Pic, useStage } from '../ui/stage';
 
 const STORY = [
-  'Ngày xưa, có một cô mèo hồng tên là Mướp.',
-  'Mướp rất thích ngắm sao trước khi đi ngủ.',
+  'Ngày xưa, có một cô mèo hồng tên là Kem.',
+  'Mèo Kem rất thích ngắm sao trước khi đi ngủ.',
   'Một tối, có một ngôi sao nhỏ bị lạc, rơi xuống bên cửa sổ.',
-  'Mướp ôm ngôi sao vào lòng, và thì thầm: Đừng sợ nhé, tớ sẽ đưa bạn về.',
-  'Mướp thổi một hơi thật nhẹ. Phù! Ngôi sao bay lên, bay lên, về lại với mẹ mặt trăng.',
-  'Từ đó, tối nào ngôi sao nhỏ cũng nháy mắt chào Mướp.',
+  'Mèo Kem ôm ngôi sao vào lòng, và thì thầm: Đừng sợ nhé, tớ sẽ đưa bạn về.',
+  'Mèo Kem thổi một hơi thật nhẹ. Phù! Ngôi sao bay lên, bay lên, về lại với mẹ mặt trăng.',
+  'Từ đó, tối nào ngôi sao nhỏ cũng nháy mắt chào mèo Kem.',
   'Chúc bé ngủ ngon.',
 ];
 const ZED = P('M4 6H30L6 38H32', 'none', '#FFFFFF', 7);
@@ -92,7 +92,7 @@ export function Sleep() {
       <Pic x={cx - 195} y={by + 26} w={390} h={214} vb="0 0 390 214" body={BLANKET} />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#12143C', zIndex: 5 }, shade]} />
       {asleep && [0, 1, 2].map((i) => <Zed key={i} x={cx + 96} y={by - 120} delay={i * 1000} size={26 + i * 4} />)}
-      <Pressable accessibilityRole="button" accessibilityLabel={asleep ? 'Đánh thức Mướp' : 'Vuốt ve Mướp'}
+      <Pressable accessibilityRole="button" accessibilityLabel={asleep ? 'Đánh thức mèo Kem' : 'Vuốt ve mèo Kem'}
         onPress={() => { if (asleep) wake(); else { void sfx('purr'); setHop((n) => n + 1); fire(cx, by - 100, 'heart', 4); } }}
         style={{ position: 'absolute', left: (cx - 150) * s, top: (by - 150) * s, width: 300 * s, height: 330 * s, zIndex: 7 }} />
       <At x={cx - len / 2} y={wide ? H - 36 - th : H - 112 - th} z={10} style={{ flexDirection: 'row', gap: 12 * s }}>

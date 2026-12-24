@@ -30,12 +30,12 @@ export function nextOrder(learned: number, before?: Order): Order {
   if (learned % 2 === 0) {
     const max = Math.min(5, 2 + Math.floor(learned / 4));
     const food = FOOD[pick(COUNTABLE.filter((i) => i !== before?.food.id))], n = 1 + Math.floor(Math.random() * max);
-    return { kind: 'count', food, n, got: 0, ask: `Cho Mướp ${NUMBERS[n]} ${food.say} nhé!` };
+    return { kind: 'count', food, n, got: 0, ask: `Cho mèo Kem ${NUMBERS[n]} ${food.say} nhé!` };
   }
   const food = pick(COLOR_MENU.filter((x) => x.id !== before?.food.id));
-  return { kind: 'color', food, n: 1, got: 0, ask: `Mướp muốn ăn món màu ${food.color}!` };
+  return { kind: 'color', food, n: 1, got: 0, ask: `Mèo Kem muốn ăn món màu ${food.color}!` };
 }
-export const PRAISE = ['Giỏi quá!', 'Hoan hô bé!', 'Tuyệt vời!', 'Mướp vui quá!'];
+export const PRAISE = ['Giỏi quá!', 'Hoan hô bé!', 'Tuyệt vời!', 'Mèo Kem vui quá!'];
 export const praise = () => pick(PRAISE);
 
 export type Word = { word: string; vb: string; art: string };

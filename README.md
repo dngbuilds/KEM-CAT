@@ -1,4 +1,4 @@
-# Mướp
+# Mèo Kem
 
 Game mèo nhại giọng cho bé, chạy trên iPhone và iPad. Không quảng cáo, không tài khoản, không gửi dữ liệu đi đâu.
 
@@ -13,7 +13,7 @@ Cài **Expo Go** từ App Store rồi quét mã QR (điện thoại và máy tí
 
 ## Mở mà không cần máy tính
 
-Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` để đưa bản mới lên Expo. Trên iPhone hoặc iPad, mở Expo Go, đăng nhập đúng tài khoản Expo sở hữu dự án rồi chọn Mướp. GitHub cần khoá `EXPO_TOKEN` trong Settings > Secrets and variables > Actions.
+Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` để đưa bản mới lên Expo. Trên iPhone hoặc iPad, mở Expo Go, đăng nhập đúng tài khoản Expo sở hữu dự án rồi chọn Mèo Kem. GitHub cần khoá `EXPO_TOKEN` trong Settings > Secrets and variables > Actions.
 
 ## Các lệnh khác
 
@@ -33,7 +33,7 @@ Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` 
 - `src/ui/Cat.tsx`: mèo ghép từ nhiều lớp SVG, tay, đầu, đuôi, miệng cử động bằng Reanimated.
 - `src/learn.ts`: nội dung học (đếm, màu, các bộ từ), độ khó tăng dần. Thêm từ mới ở đây.
 - `src/art/themes.ts`: nền, hình trang trí, bảng màu và dây treo của từng khung cảnh. `src/ui/Scenery.tsx`: tuyết rơi, đồ vật cử động, bảng chọn cảnh.
-- `src/touch.ts`: chạm vào toạ độ nào thì ra bộ phận nào, và chuỗi chạm làm Mướp choáng. Diễn xuất ở `Cat.tsx`, tiếng và nét mặt ở `Home.tsx`.
-- `src/audio/say.ts`: Mướp đọc tiếng Việt bằng giọng có sẵn trên máy.
+- `src/touch.ts`: chạm vào toạ độ nào thì ra bộ phận nào, và chuỗi chạm làm Mèo Kem choáng. Diễn xuất ở `Cat.tsx`, tiếng và nét mặt ở `Home.tsx`.
+- `src/audio/say.ts`: Mèo Kem đọc tiếng Việt bằng giọng có sẵn trên máy.
 - `src/store.ts`: trang phục, chỉ số, điểm cao; lưu trên máy.
 - `src/rooms`, `src/games`: từng phòng và từng trò chơi.

@@ -3,7 +3,7 @@ import { openSpeaker, type Playing } from './device';
 import { voice } from './voice';
 
 let last: Playing | null = null;
-/** Đọc tiếng Việt bằng giọng có sẵn trong máy. Mic tạm ngừng để Mướp không nhại lại chính nó. */
+/** Đọc tiếng Việt bằng giọng có sẵn trong máy. Mic tạm ngừng để Kem không nhại lại chính nó. */
 export function say(text: string): Promise<void> {
   last?.stop();
   let mine: Playing | null = null;

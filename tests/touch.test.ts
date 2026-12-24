@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Combo, KO_AT, spotAt } from '../src/touch.ts';
 
-test('mỗi chỗ trên người Mướp ra đúng bộ phận', () => {
+test('mỗi chỗ trên người Kem ra đúng bộ phận', () => {
   const want: [number, number, string][] = [
     [100, 118, 'face-1'], [205, 160, 'face1'], [150, 195, 'face1'], [150, 60, 'top1'], [150, 156, 'nose1'],
     [62, 30, 'ear-1'], [240, 30, 'ear1'], [150, 290, 'belly1'], [80, 270, 'hand-1'], [222, 270, 'hand1'],

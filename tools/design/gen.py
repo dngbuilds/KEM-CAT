@@ -189,11 +189,11 @@ return {
   pick_bear: () => this.setState({ voice: 'bear' })
 };"""
 def homecat(w):
-    f=lambda **k: f'<button type="button" onClick="{{{{ next }}}}" aria-label="Chạm vào Mướp" style="border: 0; padding: 0; background: transparent; cursor: pointer; display: block">{catsvg(w,**k)}</button>'
+    f=lambda **k: f'<button type="button" onClick="{{{{ next }}}}" aria-label="Chạm vào Kem" style="border: 0; padding: 0; background: transparent; cursor: pointer; display: block">{catsvg(w,**k)}</button>'
     return sif('isListen',f(eyes='open',mouth='smile',arms='ear'))+sif('isTalk',f(eyes='happy',mouth='open',arms='up'),'false')+sif('isIdle',f(eyes='open',mouth='smile'),'false')
 def micbar():
     b=lambda t,bars,bg,fg,mc:f'<button type="button" onClick="{{{{ next }}}}" style="height: 72px; width: 300px; box-sizing: border-box; border: 0; border-radius: 36px; padding: 0 22px 0 8px; background: {bg}; color: {fg}; {SH}; display: flex; align-items: center; gap: 12px; font: 700 19px \'Baloo 2\', system-ui, sans-serif; cursor: pointer"><span style="width: 56px; height: 56px; border-radius: 28px; background: {mc[0]}; color: {mc[1]}; display: flex; align-items: center; justify-content: center; flex: none">{svg(30,30,"0 0 32 32",I["mic"])}</span><span style="flex: 1; text-align: left; white-space: nowrap">{t}</span>{bars}</button>'
-    return sif('isListen',b('Đang nghe bé',wave([10,22,32,18,28,12],YEL),COR,'#FFFFFF',('#FFFFFF',COR)))+sif('isTalk',b('Mướp nhại lại',wave([14,30,20,34,16,26],YEL),GRN,'#FFFFFF',('#FFFFFF',GRN)),'false')+sif('isIdle',b('Bé nói gì đi!',wave([6,6,6,6,6,6],'#8A6A4A'),CREAM,INK,(COR,'#FFFFFF')),'false')
+    return sif('isListen',b('Đang nghe bé',wave([10,22,32,18,28,12],YEL),COR,'#FFFFFF',('#FFFFFF',COR)))+sif('isTalk',b('Kem nhại lại',wave([14,30,20,34,16,26],YEL),GRN,'#FFFFFF',('#FFFFFF',GRN)),'false')+sif('isIdle',b('Bé nói gì đi!',wave([6,6,6,6,6,6],'#8A6A4A'),CREAM,INK,(COR,'#FFFFFF')),'false')
 # HOME
 b=bgsvg(390,844,living(390,844,520,116,158,1)+E(195,584,178,40,'#FFF3F7')+E(195,584,148,31,'#F087AB'))
 b+=topbar()+abs_(54,218,homecat(282))
@@ -233,7 +233,7 @@ page('Bath','Phòng tắm',390,844,b+nav('bath'),'#A7D8E8')
 # TEETH
 b=bgsvg(390,844,R(0,0,390,844,'#F7B8A8')+E(195,430,330,330,'#FBD0C2')+R(0,700,390,144,'#8CC9DE'))
 b+=f'<div style="position: absolute; top: 58px; left: 18px; right: 18px; display: flex; align-items: center; gap: 14px">{link(svg(26,26,"0 0 32 32",I["back"]),"Quay lại phòng tắm","Bath.dc.html",52)}<div role="img" aria-label="Đã chải 80 trên 120 giây" style="flex: 1; height: 26px; border-radius: 13px; background: {CREAM}; padding: 4px; box-sizing: border-box"><div style="width: 66%; height: 18px; border-radius: 9px; background: #2E8B57"></div></div><div style="font-size: 24px; font-weight: 800">0:40</div></div>'
-b+=abs_(24,136,'<h1 style="margin: 0; font-size: 30px; font-weight: 800; line-height: 1.15; text-align: center">Chải răng cùng Mướp</h1>','width: 342px')
+b+=abs_(24,136,'<h1 style="margin: 0; font-size: 30px; font-weight: 800; line-height: 1.15; text-align: center">Chải răng cùng Kem</h1>','width: 342px')
 b+=abs_(-45,236,svg(480,368,'0 0 300 230',head('open','wide'),'overflow: visible'))
 germ=lambda x,y,c:G(f'translate({x} {y})',E(0,0,13,12,c)+P('M-13 -8L-18 -13M13 -8L18 -13M0 -12V-19',s=c,w=4)+E(-4,-2,2.6,3,INK)+E(4,-2,2.6,3,INK)+P('M-4 5C-2 8 2 8 4 5',s=INK,w=2))
 b+=bgsvg(390,844,germ(146,554,'#7FB069')+G('translate(214 516) rotate(24)',R(0,-14,64,24,W,6)+R(0,-26,56,14,'#7FC4E3',3)+R(60,-12,170,20,COR,10))+foam([(206,508,12),(226,496,9),(196,528,8),(242,520,7)]))
@@ -285,7 +285,7 @@ exec(open('/tmp/gen/wear.py').read())
 def big(t,href,bg=COR,fg='#FFFFFF',ex=''): return f'<a href="{href}.dc.html" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 30px; background: {bg}; color: {fg}; font-size: 21px; font-weight: 700; text-decoration: none; {ex}">{t}</a>'
 pt=lambda i,t:f'<div style="display: flex; gap: 12px; align-items: center; font-size: 18px; font-weight: 500; line-height: 1.35">{ic(i,30)}<span style="flex: 1">{t}</span></div>'
 b=bgsvg(390,844,R(0,0,390,844,'#FCDDE7')+E(195,360,270,290,'#F9BDD1'))+abs_(45,130,catsvg(300,arms='ear'))
-b+=f'<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 330px; box-sizing: border-box; padding: 30px 26px 44px; border-radius: 40px 40px 0 0; background: {CREAM}; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center"><h1 style="margin: 0; font-size: 32px; font-weight: 800; line-height: 1.15">Nói với Mướp nhé!</h1><p style="margin: 0; font-size: 20px; font-weight: 500">Cho Mướp mượn micro để nghe bé nói.</p><a href="Main.dc.html" aria-label="Bật micro và vào chơi" style="margin-top: auto; width: 112px; height: 112px; border-radius: 56px; background: {COR}; color: #FFFFFF; box-shadow: 0 6px 0 rgba(59,35,20,0.22); display: flex; align-items: center; justify-content: center">{svg(60,60,"0 0 32 32",I["mic"])}</a></div>'
+b+=f'<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 330px; box-sizing: border-box; padding: 30px 26px 44px; border-radius: 40px 40px 0 0; background: {CREAM}; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center"><h1 style="margin: 0; font-size: 32px; font-weight: 800; line-height: 1.15">Nói với Kem nhé!</h1><p style="margin: 0; font-size: 20px; font-weight: 500">Cho Kem mượn micro để nghe bé nói.</p><a href="Main.dc.html" aria-label="Bật micro và vào chơi" style="margin-top: auto; width: 112px; height: 112px; border-radius: 56px; background: {COR}; color: #FFFFFF; box-shadow: 0 6px 0 rgba(59,35,20,0.22); display: flex; align-items: center; justify-content: center">{svg(60,60,"0 0 32 32",I["mic"])}</a></div>'
 page('MicPermission','Mở app lần đầu',390,844,b,'#FCDDE7')
 # IPAD
 
@@ -297,7 +297,7 @@ b+=topbar(pad=32,s=68).replace('top: 58px','top: 32px')+abs_(366,236,homecat(380
 b+=f'<div style="position: absolute; left: 32px; bottom: 36px; display: flex; gap: 14px">{voicebtns(72)}</div><div style="position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; pointer-events: none"><div style="pointer-events: auto">{micbar()}</div></div>'
 page('HomePad','iPad: phòng khách',1112,834,b+nav('home',True,72,F),'#FCDDE7',HLOG,HV)
 # INDEX
-rows=[(0,'Chăm sóc Mướp',[('Main','Phòng khách, nhại giọng'),('Feed','Bếp, kéo thả đồ ăn'),('Bath','Phòng tắm'),('Teeth','Đánh răng'),('Sleep','Phòng ngủ')]),
+rows=[(0,'Chăm sóc Kem',[('Main','Phòng khách, nhại giọng'),('Feed','Bếp, kéo thả đồ ăn'),('Bath','Phòng tắm'),('Teeth','Đánh răng'),('Sleep','Phòng ngủ')]),
 (1250,'Chơi và thay đồ',[('Games','Chọn trò chơi'),('Catch','Hứng cá'),('Wardrobe','Tủ đồ, kéo thả thay đồ'),('MicPermission','Mở app lần đầu')]),
 (2500,'Trên iPad',[('HomePad','iPad, phòng khách'),('FeedPad','iPad, bếp'),('WardrobePad','iPad, tủ đồ')])]
 bo={};order=[];notes={}

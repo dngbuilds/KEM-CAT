@@ -24,7 +24,7 @@ const FACE: Record<string, Face> = {
 };
 const SPECIAL: Record<string, [string, Sound]> = { ot: ['hot', 'fire'], kem: ['cold', 'brr'], chanh: ['sour', 'ouch'] };
 
-/** Bong bóng cho bé thấy Mướp muốn gì. Chạm vào để nghe lại. */
+/** Bong bóng cho bé thấy Kem muốn gì. Chạm vào để nghe lại. */
 function Wish({ order, onPress }: { order: Order; onPress: () => void }) {
   const { s, wide, cx, H, top } = useStage();
   const w = 300, x = wide ? cx - 500 : cx - w / 2, y = wide ? H - 560 : top + 60;
@@ -102,7 +102,7 @@ export function Kitchen() {
         return;
       }
       if (!open) return; // Đang khen, chưa có yêu cầu mới.
-      // Món khác thì Mướp vẫn ăn, chỉ gọi tên rồi nhắc lại, không báo sai.
+      // Món khác thì Kem vẫn ăn, chỉ gọi tên rồi nhắc lại, không báo sai.
       turn(sp ? 1500 : 200, () => { chew(5, 170); void say(`Đây là ${food.say}${next.kind === 'color' ? ` màu ${food.color}` : ''}. ${next.ask}`); });
     });
   };

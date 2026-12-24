@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mướp",
+    "name": "Mèo Kem",
     "slug": "muop",
     "owner": "dngbuilds",
     "version": "1.0.0",
@@ -29,7 +29,7 @@
     "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
     "plugins": [
       ["expo-audio", {
-        "microphonePermission": "Mướp cần nghe bé nói để nhại lại. Giọng bé không được lưu và không rời khỏi máy.",
+        "microphonePermission": "Mèo Kem cần nghe bé nói để nhại lại. Giọng bé không được lưu và không rời khỏi máy.",
         "enableBackgroundPlayback": false
       }],
       ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 220, "backgroundColor": "#FCDDE7" }]

@@ -25,9 +25,9 @@ function Bar({ k, level, color }: { k: number; level: SharedValue<number>; color
 }
 const LOOK: Record<Mode, { text: string; bg: string; fg: string; bar: string; disc: string; mic: string }> = {
   off: { text: 'Bé nói gì đi!', bg: C.cream, fg: C.ink, bar: '#8A6A4A', disc: C.rose, mic: '#FFFFFF' },
-  listen: { text: 'Mướp đang nghe', bg: C.rose, fg: '#FFFFFF', bar: C.yellow, disc: '#FFFFFF', mic: C.rose },
+  listen: { text: 'Mèo Kem đang nghe', bg: C.rose, fg: '#FFFFFF', bar: C.yellow, disc: '#FFFFFF', mic: C.rose },
   hear: { text: 'Bé đang nói', bg: C.rose, fg: '#FFFFFF', bar: C.yellow, disc: C.yellow, mic: C.rose },
-  talk: { text: 'Mướp nhại lại', bg: C.green, fg: '#FFFFFF', bar: C.yellow, disc: '#FFFFFF', mic: C.green },
+  talk: { text: 'Mèo Kem nhại lại', bg: C.green, fg: '#FFFFFF', bar: C.yellow, disc: '#FFFFFF', mic: C.green },
 };
 const ICON: Record<Voice, string> = { mouse: 'mouse', cat: 'catv', bear: 'bear' };
 
@@ -100,7 +100,7 @@ export function Home() {
   }, [show, tell, turn, stopLesson]);
   const startLesson = () => {
     if (lesson) return stopLesson();
-    void voice.start(true).then((ok) => { setBlocked(!ok); show(deal(round.current++), 0, 'Bé nói theo Mướp nhé! '); });
+    void voice.start(true).then((ok) => { setBlocked(!ok); show(deal(round.current++), 0, 'Bé nói theo mèo Kem nhé! '); });
   };
 
   useEffect(() => { voice.kind = kind; }, [kind]);
@@ -114,7 +114,7 @@ export function Home() {
     return () => { off(); app.remove(); voice.stop(); voice.onMouth = voice.onLevel = () => {}; };
   }, [level, mouth]);
   useEffect(() => { if (mode === 'talk') add('fun', 4); }, [mode, add]);
-  // Trong bài tập nói: bé nói, Mướp nhại xong thì khen rồi sang từ mới. Không chấm đúng sai.
+  // Trong bài tập nói: bé nói, Kem nhại xong thì khen rồi sang từ mới. Không chấm đúng sai.
   const was = useRef(mode);
   useEffect(() => {
     const said = was.current === 'talk' && mode === 'listen';
@@ -126,7 +126,7 @@ export function Home() {
   useEffect(() => () => { hush(); if (press.current) clearTimeout(press.current.t); }, []);
 
   const w = wide ? 380 : 282, x = cx - w / 2, y = wide ? H - 598 : H - 626, k = w / 300;
-  /** Chọn giọng thì Mướp kêu thử ngay bằng giọng đó. */
+  /** Chọn giọng thì Kem kêu thử ngay bằng giọng đó. */
   const tryVoice = (v: Voice) => {
     setVoice(v);
     if (down.current || voice.mode === 'talk') { void sfx('tap'); return; }
@@ -160,7 +160,7 @@ export function Home() {
         down.current = true;
         void sfx('slap'); void sfx('dizzy'); fire(X, Y, 'star', 10, 200); act('dizzy', 'o', 6000);
         next(950, () => { void sfx('thud'); thump(true); next(1700, () => {
-          // Bật dậy cười khanh khách, để bé biết Mướp không sao.
+          // Bật dậy cười khanh khách, để bé biết Kem không sao.
           down.current = false; cry('giggle', 4); fire(cx, y + 60 * k, 'heart', 9, 220); act('happy', 'open', 1300, 'up');
         }); });
     }
@@ -213,7 +213,7 @@ export function Home() {
       <Scenery />
       <Cat x={x} y={y} w={w} outfit={outfit} talk={mouth} hit={hit} lean={lean}
         eyes={act?.eyes ?? (talking ? 'happy' : 'open')} mouth={act?.mouth} pose={act?.pose ?? (talking ? 'up' : (mode === 'listen' || mode === 'hear' ? 'ear' : 'idle'))} />
-      <View {...finger} accessible accessibilityRole="image" accessibilityLabel="Mướp"
+      <View {...finger} accessible accessibilityRole="image" accessibilityLabel="Mèo Kem"
         style={{ position: 'absolute', left: (x + 20 * k) * s, top: y * s, width: 280 * k * s, height: 392 * k * s, touchAction: 'none' } as ViewStyle} />
       <Falling near />
       <ThemePicker />
