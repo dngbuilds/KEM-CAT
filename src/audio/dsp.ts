@@ -126,6 +126,18 @@ export function wav(x: Float32Array, rate = RATE): Uint8Array {
   return new Uint8Array(b);
 }
 
+/** Ghép các đoạn nhỏ, lấy đúng n mẫu đầu. */
+function join(parts: Float32Array[], n: number): Float32Array {
+  const out = new Float32Array(n);
+  let o = 0;
+  for (const p of parts) {
+    if (o >= n) break;
+    out.set(p.subarray(0, Math.min(p.length, n - o)), o);
+    o += p.length;
+  }
+  return out;
+}
+
 /**
  * Nghe từng đoạn nhỏ từ mic, tự nhận ra lúc bé bắt đầu và ngừng nói.
  * Chỉ giữ âm thanh trong bộ nhớ, và bỏ đi ngay khi trả kết quả.
@@ -150,6 +162,13 @@ export class SpeechDetector {
   reset() {
     this.pre = []; this.preLen = 0; this.take = []; this.takeLen = 0;
     this.loud = 0; this.quiet = 0; this.hot = 0; this.speaking = false; this.level = 0;
+  }
+
+  /** Bị ngắt giữa chừng (sắp phát hiệu ứng): trả về phần bé đã nói nếu đủ dài. */
+  flush(): Float32Array | null {
+    const got = this.speaking && this.loud >= 0.3 ? join(this.take, this.takeLen) : null;
+    this.reset();
+    return got;
   }
 
   /** Trả về đoạn nói khi bé vừa nói xong, ngoài ra trả về null. */
@@ -193,13 +212,6 @@ export class SpeechDetector {
     this.reset();
     if (!enough) return null;
     const cut = Math.max(0, len - Math.round(Math.max(0, quiet - 0.12) * this.rate));
-    const out = new Float32Array(cut);
-    let o = 0;
-    for (const p of parts) {
-      if (o >= cut) break;
-      out.set(p.subarray(0, Math.min(p.length, cut - o)), o);
-      o += p.length;
-    }
-    return out;
+    return join(parts, cut);
   }
 }

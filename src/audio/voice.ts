@@ -3,13 +3,20 @@ import { FRAME_MS, RATE, SpeechDetector, changeVoice, envelope, toRate, type Voi
 
 export type Mode = 'off' | 'listen' | 'hear' | 'talk';
 
-/** Vòng lặp nhại giọng: nghe, chờ bé nói xong, đổi giọng, phát lại, rồi nghe tiếp. */
+/** Chờ yên một nhịp sau hiệu ứng rồi mới mở mic, để không bật tắt mic liên tục khi bé chơi. */
+const REST_MS = 300;
+
+/** Chạy suốt lúc mở game, ở mọi phòng. Vòng lặp nhại giọng: nghe, chờ bé nói xong, đổi giọng, phát lại, rồi nghe tiếp. */
 class VoiceLoop {
   private want = false;
   private muted = 0;
   private busy = false;
   private det = new SpeechDetector();
   private now: Playing | null = null;
+  /** Lời bé đang nói dở thì có hiệu ứng chen vào; nhại lại sau khi hiệu ứng xong. */
+  private held: Float32Array | null = null;
+  private rest: ReturnType<typeof setTimeout> | undefined;
+  private asking: Promise<boolean> | null = null;
   private subs = new Set<(m: Mode) => void>();
   mode: Mode = 'off';
   kind: Voice = 'cat';
@@ -23,14 +30,16 @@ class VoiceLoop {
   /** ask = false: chỉ nghe nếu đã có quyền, không hiện bảng hỏi. */
   async start(ask: boolean): Promise<boolean> {
     this.want = true;
-    const ok = (await hasMic().catch(() => false)) || (ask && (await requestMic().catch(() => false)));
+    const ok = (await hasMic().catch(() => false)) || (ask && (await (this.asking ??= requestMic().catch(() => false).finally(() => { this.asking = null; }))));
     if (!ok) { this.want = false; this.set('off'); return false; }
+    if (!this.want) return true; // Đã rời app trong lúc chờ.
     await this.listen();
     return true;
   }
 
   stop() {
     this.want = false;
+    this.held = null; clearTimeout(this.rest);
     stopMic();
     this.now?.stop();
     this.det.reset();
@@ -38,12 +47,16 @@ class VoiceLoop {
     this.set('off');
   }
 
+  /** Ngắt câu đang nhại, khi Kem cần nói chuyện khác. */
+  cut() { this.held = null; this.now?.stop(); }
+
   private async listen() {
     if (!this.want || this.muted || this.busy) return;
     this.det.reset();
     try {
       await startMic((x, rate) => this.feed(toRate(x, rate)));
       if (!this.want) return this.stop();
+      if (this.muted || this.busy) return stopMic(); // Có tiếng phát ra trong lúc mic đang mở.
       this.set('listen');
     } catch { this.want = false; this.set('off'); }
   }
@@ -78,7 +91,8 @@ class VoiceLoop {
 
   async whileMuted(f: () => Promise<Playing>): Promise<Playing> {
     if (!this.want) return f();
-    this.muted++;
+    clearTimeout(this.rest);
+    if (!this.muted++ && !this.busy) this.held = this.det.flush() ?? this.held;
     stopMic();
     let p: Playing;
     try { p = await f(); } catch (e) { this.unmute(); throw e; }
@@ -86,8 +100,13 @@ class VoiceLoop {
     return p;
   }
   private unmute() {
-    this.muted--;
-    setTimeout(() => this.listen(), 120);
+    if (--this.muted) return;
+    clearTimeout(this.rest);
+    this.rest = setTimeout(() => {
+      const said = this.held;
+      this.held = null;
+      if (said && this.want && !this.busy) void this.repeat(said); else void this.listen();
+    }, REST_MS);
   }
 }
 export const voice = new VoiceLoop();

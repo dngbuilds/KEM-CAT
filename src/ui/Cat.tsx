@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Art } from '../art/Art';
 import { E, P, star } from '../art/draw';
 import { CAT, SKINS, WEAR } from '../art/generated';
 import type { Outfit } from '../store';
 import type { Hit } from '../touch';
 import { useStage } from './stage';
+import { voiceMouth } from './voiceMouth';
 
 export type Eyes = 'open' | 'up' | 'happy' | 'sleep' | 'squint' | 'dizzy';
 export type Mouth = 'smile' | 'open' | 'wide' | 'o' | 'sleep';
@@ -190,7 +191,8 @@ export const Cat = memo(function Cat({ x, y, w, outfit, eyes = 'open', mouth = '
   const footR = useAnimatedStyle(() => ({ transform: [{ translateY: -34 * footr.value * k }, { rotate: `${-24 * footr.value}deg` }] }));
   const redL = useAnimatedStyle(() => ({ opacity: redl.value }));
   const redR = useAnimatedStyle(() => ({ opacity: redr.value }));
-  const open = talk ?? quiet;
+  const chew = talk ?? quiet;
+  const open = useDerivedValue(() => Math.max(chew.value, voiceMouth.value));
   const mouthOpen = useAnimatedStyle(() => ({ opacity: open.value > 0.06 ? 1 : 0, transform: [{ scaleY: 0.3 + 0.7 * open.value }, { scaleX: 0.8 + 0.2 * open.value }] }));
   const mouthRest = useAnimatedStyle(() => ({ opacity: open.value > 0.06 ? 0 : 1 }));
 

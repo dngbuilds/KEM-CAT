@@ -28,6 +28,7 @@ Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` 
 
 - `src/audio/dsp.ts`: nhận ra lúc bé bắt đầu và ngừng nói, đổi cao độ. TypeScript thuần, có test.
 - `src/audio/voice.ts`: vòng lặp nghe, đổi giọng, phát lại, nghe tiếp.
+- `App.tsx`: bật mic ngay khi mở game, Mèo Kem nghe và nhại ở mọi phòng; rời app thì tắt.
 - `src/audio/device.native.ts`, `device.web.ts`: mic và loa. Trên iOS, giọng đã đổi được ghi tạm vào bộ nhớ đệm để phát, rồi xóa ngay.
 - `src/audio/synth.ts`: mọi hiệu ứng và nhạc, tự tạo bằng code.
 - `src/ui/Cat.tsx`: mèo ghép từ nhiều lớp SVG, tay, đầu, đuôi, miệng cử động bằng Reanimated.

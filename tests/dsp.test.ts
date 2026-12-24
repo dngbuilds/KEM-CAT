@@ -45,3 +45,13 @@ test('đổi tần số lấy mẫu, WAV và độ mở miệng', () => {
   assert.ok(envelope(tone(440, 1)).every((v) => v >= 0 && v <= 1));
 });
 test('đổi giọng 9 giây đủ nhanh', () => { const t = Date.now(); changeVoice(tone(220, 9), 'mouse'); assert.ok(Date.now() - t < 1500, String(Date.now() - t)); });
+
+test('bị ngắt giữa câu thì vẫn giữ phần đã nói, tiếng gõ ngắn thì bỏ', () => {
+  const d = new SpeechDetector();
+  assert.equal(feed(d, join(hush(1), tone(300, 0.8))).length, 0);
+  const part = d.flush();
+  assert.ok(part && part.length / RATE > 0.75 && part.length / RATE < 1.3);
+  assert.equal(d.flush(), null);
+  feed(d, join(hush(1), tone(300, 0.1)));
+  assert.equal(d.flush(), null);
+});

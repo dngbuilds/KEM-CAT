@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import * as Speech from 'expo-speech';
 import { C, P } from '../art/draw';
 import { Art } from '../art/Art';
 import { BLANKET, NIGHTCAP, bedroom } from '../art/scenes';
 import type { Playing } from '../audio/device';
+import { hush as quiet, say } from '../audio/say';
 import { sfx } from '../audio/sfx';
 import { useGame } from '../store';
 import { Cat } from '../ui/Cat';
@@ -49,7 +49,7 @@ export function Sleep() {
   const dim = useSharedValue(0);
   const shade = useAnimatedStyle(() => ({ opacity: dim.value }));
 
-  const hush = useCallback(() => { turn.current++; song.current?.stop(); song.current = null; Speech.stop(); setDoing(null); }, []);
+  const hush = useCallback(() => { turn.current++; song.current?.stop(); song.current = null; quiet(); setDoing(null); }, []);
   useEffect(() => hush, [hush]);
   useEffect(() => { dim.value = withTiming(asleep ? 0.55 : 0, { duration: 900 }); }, [asleep, dim]);
   useEffect(() => {
@@ -77,7 +77,10 @@ export function Sleep() {
     if (doing === 'story') return hush();
     hush(); setDoing('story');
     const mine = turn.current;
-    STORY.forEach((text, i) => Speech.speak(text, { language: 'vi-VN', rate: 0.85, pitch: 1.15, onDone: () => { if (i === STORY.length - 1 && mine === turn.current) { setDoing(null); setAsleep(true); } } }));
+    void (async () => {
+      for (const text of STORY) { await say(text, 1.15); if (mine !== turn.current) return; }
+      setDoing(null); setAsleep(true);
+    })();
   };
 
   const by = wide ? H - 330 : H - 344, w = 266, x = cx - w / 2, y = by - 128;

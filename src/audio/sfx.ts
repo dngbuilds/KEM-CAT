@@ -7,4 +7,4 @@ import { voice } from './voice';
 export function sfx(name: Sound, loop = false): Promise<Playing | null> {
   return voice.whileMuted(() => play(SOUNDS[name], RATE, { key: name, loop })).catch(() => null);
 }
-export const singNote = (i: number) => play(() => catNote(i), RATE, { key: `note${i}` }).catch(() => null);
+export const singNote = (i: number) => voice.whileMuted(() => play(() => catNote(i), RATE, { key: `note${i}` })).catch(() => null);

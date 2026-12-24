@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
+import { Pressable, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Art } from '../art/Art';
 import { C, P } from '../art/draw';
@@ -16,15 +16,16 @@ import { useMouth, useSparks, useTimer } from '../ui/hooks';
 import { Btn, buzz, Icon, lift, Sparks, T, thump } from '../ui/kit';
 import { Falling, Scenery, ThemePicker } from '../ui/Scenery';
 import { At, useStage } from '../ui/stage';
+import { voiceMouth } from '../ui/voiceMouth';
 
 const BARS = [0.45, 0.8, 1, 0.6, 0.9, 0.5];
 function Bar({ k, level, color }: { k: number; level: SharedValue<number>; color: string }) {
   const { s } = useStage();
-  const st = useAnimatedStyle(() => ({ height: (6 + 28 * k * level.value) * s }));
+  const st = useAnimatedStyle(() => ({ height: (6 + 28 * k * Math.max(level.value, voiceMouth.value)) * s }));
   return <Animated.View style={[{ width: 6 * s, borderRadius: 3 * s, backgroundColor: color }, st]} />;
 }
 const LOOK: Record<Mode, { text: string; bg: string; fg: string; bar: string; disc: string; mic: string }> = {
-  off: { text: 'Bé nói gì đi!', bg: C.cream, fg: C.ink, bar: '#8A6A4A', disc: C.rose, mic: '#FFFFFF' },
+  off: { text: 'Chạm để Kem nghe nhé!', bg: C.cream, fg: C.ink, bar: '#8A6A4A', disc: C.rose, mic: '#FFFFFF' },
   listen: { text: 'Mèo Kem đang nghe', bg: C.rose, fg: '#FFFFFF', bar: C.yellow, disc: '#FFFFFF', mic: C.rose },
   hear: { text: 'Bé đang nói', bg: C.rose, fg: '#FFFFFF', bar: C.yellow, disc: C.yellow, mic: C.rose },
   talk: { text: 'Mèo Kem nhại lại', bg: C.green, fg: '#FFFFFF', bar: C.yellow, disc: '#FFFFFF', mic: C.green },
@@ -103,17 +104,11 @@ export function Home() {
     void voice.start(true).then((ok) => { setBlocked(!ok); show(deal(round.current++), 0, 'Bé nói theo mèo Kem nhé! '); });
   };
 
-  useEffect(() => { voice.kind = kind; }, [kind]);
   useEffect(() => {
     const off = voice.subscribe(setMode);
-    voice.onMouth = (v) => { mouth.value = withTiming(v, { duration: 40 }); level.value = v; };
     voice.onLevel = (v) => { level.value = withTiming(v, { duration: 80 }); };
-    void voice.start(false);
-    // Rời app thì tắt mic ngay.
-    const app = AppState.addEventListener('change', (st) => { if (st === 'active') void voice.start(false); else voice.stop(); });
-    return () => { off(); app.remove(); voice.stop(); voice.onMouth = voice.onLevel = () => {}; };
-  }, [level, mouth]);
-  useEffect(() => { if (mode === 'talk') add('fun', 4); }, [mode, add]);
+    return () => { off(); voice.onLevel = () => {}; };
+  }, [level]);
   // Trong bài tập nói: bé nói, Kem nhại xong thì khen rồi sang từ mới. Không chấm đúng sai.
   const was = useRef(mode);
   useEffect(() => {
@@ -220,7 +215,7 @@ export function Home() {
       {pow && <Pow key={pow.id} {...pow} />}
       <At x={cx - 150} y={wide ? H - 106 : H - 250}>
         <Pressable accessibilityRole="button" accessibilityLabel={look.text}
-          onPress={() => { buzz(); if (mode === 'off') void voice.start(true).then((ok) => setBlocked(!ok)); else voice.stop(); }}
+          onPress={() => { buzz(); if (mode === 'off') void voice.start(true).then((ok) => setBlocked(!ok)); }}
           style={[{ height: 72 * s, width: 300 * s, borderRadius: 36 * s, paddingLeft: 8 * s, paddingRight: 22 * s, backgroundColor: look.bg, flexDirection: 'row', alignItems: 'center', gap: 12 * s }, lift]}>
           <View style={{ width: 56 * s, height: 56 * s, borderRadius: 28 * s, backgroundColor: look.disc, alignItems: 'center', justifyContent: 'center' }}><Icon name="mic" size={30} color={look.mic} /></View>
           <T size={blocked && mode === 'off' ? 15 : 19} color={look.fg} style={{ flex: 1 }}>{blocked && mode === 'off' ? 'Micro đang tắt. Bật trong Cài đặt nhé!' : look.text}</T>
