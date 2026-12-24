@@ -1,1 +1,35 @@
-# KEM-CAT
+# Mướp
+
+Game mèo nhại giọng cho bé, chạy trên iPhone và iPad. Không quảng cáo, không tài khoản, không gửi dữ liệu đi đâu.
+
+## Chạy trên iPhone hoặc iPad
+
+```bash
+npm install
+npx expo start
+```
+
+Cài **Expo Go** từ App Store rồi quét mã QR (điện thoại và máy tính cùng mạng Wi-Fi). Toàn bộ thư viện đều có sẵn trong Expo Go nên chưa cần tài khoản Apple Developer.
+
+## Các lệnh khác
+
+| Lệnh | Việc |
+|---|---|
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm test` | Kiểm tra phần nhận giọng nói và đổi giọng |
+| `npm run art` | Vẽ lại `src/art/generated.ts` từ `tools/design` |
+| `tools/build-web.sh` | Tạo bản web chơi thử trong `web-build/` |
+
+## Cấu trúc
+
+- `src/audio/dsp.ts`: nhận ra lúc bé bắt đầu và ngừng nói, đổi cao độ. TypeScript thuần, có test.
+- `src/audio/voice.ts`: vòng lặp nghe, đổi giọng, phát lại, nghe tiếp.
+- `src/audio/device.native.ts`, `device.web.ts`: mic và loa. Trên iOS, giọng đã đổi được ghi tạm vào bộ nhớ đệm để phát, rồi xóa ngay.
+- `src/audio/synth.ts`: mọi hiệu ứng và nhạc, tự tạo bằng code.
+- `src/ui/Cat.tsx`: mèo ghép từ nhiều lớp SVG, tay, đầu, đuôi, miệng cử động bằng Reanimated.
+- `src/learn.ts`: nội dung học (đếm, màu, các bộ từ), độ khó tăng dần. Thêm từ mới ở đây.
+- `src/art/themes.ts`: nền, hình trang trí, bảng màu và dây treo của từng khung cảnh. `src/ui/Scenery.tsx`: tuyết rơi, đồ vật cử động, bảng chọn cảnh.
+- `src/touch.ts`: chạm vào toạ độ nào thì ra bộ phận nào, và chuỗi chạm làm Mướp choáng. Diễn xuất ở `Cat.tsx`, tiếng và nét mặt ở `Home.tsx`.
+- `src/audio/say.ts`: Mướp đọc tiếng Việt bằng giọng có sẵn trên máy.
+- `src/store.ts`: trang phục, chỉ số, điểm cao; lưu trên máy.
+- `src/rooms`, `src/games`: từng phòng và từng trò chơi.

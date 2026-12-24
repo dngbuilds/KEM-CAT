@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Mướp",
+    "slug": "muop",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FCDDE7",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dngbuilds.muop",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "UIRequiresFullScreen": true,
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
+    },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
+    "plugins": [
+      ["expo-audio", {
+        "microphonePermission": "Mướp cần nghe bé nói để nhại lại. Giọng bé không được lưu và không rời khỏi máy.",
+        "enableBackgroundPlayback": false
+      }],
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 220, "backgroundColor": "#FCDDE7" }]
+    ]
+  }
+}
