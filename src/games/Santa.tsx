@@ -12,14 +12,16 @@ import { REST_MS, voice } from '../audio/voice';
 import { Bag } from '../bag';
 import { SANTA_SAYS, gotPrize } from '../lines';
 import { PRIZE_IDS, RARE } from '../prizeNames';
-import { isWorn, useGame } from '../store';
+import { useGame } from '../store';
 import { Cat } from '../ui/Cat';
 import { Confetti, Fireworks, PALETTES, SHAPES, type Shell } from '../ui/Fireworks';
 import { useMouth, useTimer } from '../ui/hooks';
 import { Btn, HandHint, Icon, T, buzz, lift, thump } from '../ui/kit';
 import { Falling } from '../ui/Scenery';
+import { Spin3D } from '../ui/Spin3D';
 import { At, Backdrop, useStage } from '../ui/stage';
 import { GameBar } from './shell';
+import { Toy } from './Toy';
 
 const night = (w: number, h: number) => {
   const g = h * 0.62, pine = (x: number, y: number, z: number) => G(`translate(${x} ${y}) scale(${z})`, P('M0 -90L34 -44H20L44 -4H-44L-20 -44H-34Z', '#24507A') + P('M0 -90L14 -70H-14ZM-24 -26L-12 -38L0 -26L12 -38L24 -26L20 -32H-20Z', '#EAF4FF'));
@@ -112,7 +114,11 @@ function Reveal({ prize, x, y, from, size, rare }: { prize: Prize; x: number; y:
   }, [p, bob]);
   const [, , a, b] = prize.vb.split(' ').map(Number), k = Math.min(size / a, size / b) * s;
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: ((from - y) * (1 - p.value) - 9 * bob.value) * s }, { scale: 0.1 + 0.9 * p.value }, { rotate: `${(1 - Math.min(1, p.value)) * -360 + (bob.value - 0.5) * 6}deg` }] }));
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (x - size * 0.68) * s, top: (y - size * 0.68) * s, width: size * 1.36 * s, height: size * 1.36 * s, borderRadius: size * s, backgroundColor: rare ? '#FFF1B8' : '#FFF8E8', alignItems: 'center', justifyContent: 'center' }, st]}><Art body={prize.art} vb={prize.vb} w={a * k} h={b * k} /></Animated.View>;
+  return (
+    <Animated.View style={[{ position: 'absolute', left: (x - size * 0.68) * s, top: (y - size * 0.68) * s, width: size * 1.36 * s, height: size * 1.36 * s, borderRadius: size * s, backgroundColor: rare ? '#FFF1B8' : '#FFF8E8', alignItems: 'center', justifyContent: 'center' }, st]}>
+      <Spin3D body={prize.art} vb={prize.vb} w={a * k} h={b * k} label={`Xoay ${prize.name}`} onTap={() => void say(gotPrize(prize.id))} />
+    </Animated.View>
+  );
 }
 /** Hào quang xoay chậm phía sau. */
 function Halo({ x, y, size }: { x: number; y: number; size: number }) {
@@ -127,17 +133,17 @@ function Halo({ x, y, size }: { x: number; y: number; size: number }) {
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (x - size / 2) * s, top: (y - size / 2) * s }, st]}><Art body={RAYS} vb="-200 -200 400 400" w={size * s} h={size * s} /></Animated.View>;
 }
 
-const Cell = memo(function Cell({ id, w, got }: { id: string; w: number; got: boolean }) {
+const Cell = memo(function Cell({ id, w, got, onOpen }: { id: string; w: number; got: boolean; onOpen: (id: string) => void }) {
   const { s } = useStage(), z = PRIZES[id], [, , a, b] = z.vb.split(' ').map(Number), k = Math.min((w - 20) / a, (w - 20) / b) * s;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={got ? z.name : 'Quà chưa mở'} disabled={!got} onPress={() => { buzz(); void say(gotPrize(id)); }}
+    <Pressable accessibilityRole="button" accessibilityLabel={got ? z.name : 'Quà chưa mở'} disabled={!got} onPress={() => { buzz(); onOpen(id); }}
       style={{ width: w * s, height: w * s, margin: 5 * s, borderRadius: 20 * s, backgroundColor: got ? '#FFFFFF' : '#EADFCB', alignItems: 'center', justifyContent: 'center' }}>
       {got ? <Art body={z.art} vb={z.vb} w={a * k} h={b * k} /> : <T size={w * 0.42} heavy color="#C9B89A">?</T>}
     </Pressable>
   );
 });
-/** Tủ quà: những món bé đã nhận. Chạm vào để nghe lại tên. */
-function Shelf({ gifts, onClose }: { gifts: string[]; onClose: () => void }) {
+/** Tủ quà: những món bé đã nhận. Chạm vào để xem 3D và chơi. */
+function Shelf({ gifts, onOpen, onClose }: { gifts: string[]; onOpen: (id: string) => void; onClose: () => void }) {
   const { W, H, wide, s } = useStage();
   const cols = wide ? 8 : 4, cw = wide ? 88 : 72, bw = cols * (cw + 10) + 28, bh = H - (wide ? 150 : 210);
   const list = useMemo(() => [...gifts].reverse().concat(PRIZE_IDS.filter((i) => !gifts.includes(i))), [gifts]);
@@ -145,7 +151,7 @@ function Shelf({ gifts, onClose }: { gifts: string[]; onClose: () => void }) {
     <Animated.View entering={FadeIn.duration(160)} style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,16,60,0.6)' }]} />
       <At x={(W - bw) / 2} y={(H - bh) / 2 + 20} w={bw} h={bh} style={{ backgroundColor: C.cream, borderRadius: 36 * s, padding: 14 * s }}>
-        <FlatList data={list} key={cols} numColumns={cols} keyExtractor={(i) => i} initialNumToRender={cols * 7} showsVerticalScrollIndicator={false} renderItem={({ item }) => <Cell id={item} w={cw} got={gifts.includes(item)} />} />
+        <FlatList data={list} key={cols} numColumns={cols} keyExtractor={(i) => i} initialNumToRender={cols * 7} showsVerticalScrollIndicator={false} renderItem={({ item }) => <Cell id={item} w={cw} got={gifts.includes(item)} onOpen={onOpen} />} />
       </At>
       <At x={(W + bw) / 2 - 50} y={(H - bh) / 2 - 8}><Btn label="Đóng tủ quà" w={56} bg={C.yellow} onPress={onClose}><T size={28} heavy>×</T></Btn></At>
     </Animated.View>
@@ -156,8 +162,12 @@ const TAPS = 3;
 let serial = 0;
 export function Santa({ onExit }: { onExit: () => void }) {
   const { W, H, wide, cx, s } = useStage();
-  const outfit = useGame((g) => g.outfit), wearIt = useGame((g) => g.use), gifts = useGame((g) => g.gifts), gift = useGame((g) => g.gift), add = useGame((g) => g.add);
-  const next = useCallback(() => { const have = new Set(useGame.getState().gifts); return PRIZES[bag.draw((id) => !have.has(id))]; }, []);
+  const outfit = useGame((g) => g.outfit), gifts = useGame((g) => g.gifts), gift = useGame((g) => g.gift), add = useGame((g) => g.add);
+  const [toy, setToy] = useState<string | null>(null);
+  const next = useCallback(() => {
+    if (useGame.getState().gifts.length >= PRIZE_IDS.length) useGame.getState().emptyGifts(); // Đủ bộ rồi thì chơi lại từ đầu.
+    const have = new Set(useGame.getState().gifts); return PRIZES[bag.draw((id) => !have.has(id))];
+  }, []);
   const [round, setRound] = useState(0);
   const [prize, setPrize] = useState(next);
   const [phase, setPhase] = useState<'arrive' | 'box' | 'open'>('arrive');
@@ -203,7 +213,8 @@ export function Santa({ onExit }: { onExit: () => void }) {
     nudge(0, () => {}); speak(0, () => {}); hush(); setPhase('open'); setCan(false);
     void sfx('tada'); gift(prize.id); add('fun', 12); purr(4, 160); show();
     const line = `${rare ? `${SANTA_SAYS.rare} ` : ''}${gotPrize(prize.id)}`;
-    speak(900, () => void papa(line));
+    const full = useGame.getState().gifts.length >= PRIZE_IDS.length;
+    speak(900, () => void papa(line).then(() => { if (full && useGame.getState().play === 'santa' && useGame.getState().gifts.length) { void sfx('win'); show(); speak(300, () => void papa(SANTA_SAYS.full)); } }));
     step(2300, () => setCan(true));
   };
   const again = () => {
@@ -249,7 +260,7 @@ export function Santa({ onExit }: { onExit: () => void }) {
       {open && can && (
         <At x={cx - 120} y={by + bw * 0.42} w={240} z={14}>
           <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', justifyContent: 'center', gap: 22 * s }}>
-            {prize.gear && <Btn label="Mặc cho Kem" w={92} bg={isWorn(outfit, prize.id) ? C.yellow : C.cream} onPress={() => { if (!isWorn(outfit, prize.id)) wearIt(prize.id); setHop((v) => v + 1); void sfx('magic'); }}><Icon name="wear" size={56} /></Btn>}
+            <Btn label="Chơi với quà" w={92} onPress={() => { hush(); speak(0, () => {}); setToy(prize.id); }}><Icon name={prize.gear ? 'wear' : 'game'} size={56} /></Btn>
             <Btn label="Mở quà nữa" w={92} bg={C.yellow} onPress={again}><Art body={NEXT} vb="0 0 200 190" w={64 * s} h={61 * s} /></Btn>
           </Animated.View>
         </At>
@@ -260,7 +271,8 @@ export function Santa({ onExit }: { onExit: () => void }) {
           <Art body={NEXT} vb="0 0 200 190" w={34 * s} h={32 * s} /><T size={24} heavy>{gifts.length}/{PRIZE_IDS.length}</T>
         </Pressable>
       </GameBar>
-      {shelf && <Shelf gifts={gifts} onClose={() => { hush(); setShelf(false); }} />}
+      {shelf && <Shelf gifts={gifts} onOpen={setToy} onClose={() => { hush(); setShelf(false); }} />}
+      {toy && <Toy prize={PRIZES[toy]} onClose={() => setToy(null)} />}
     </>
   );
 }

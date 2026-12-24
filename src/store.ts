@@ -72,7 +72,7 @@ type State = {
   /** Đang ở màn chiếm trọn màn hình (mini game, đánh răng): ẩn thanh phòng và đồng hồ. */
   full: boolean; setFull(v: boolean): void;
   /** Trò đang mở trong phòng trò chơi. */ play: string | null; open(id: string | null): void;
-  /** Quà ông già Noel đã nhận. */ gifts: string[]; gift(id: string): void;
+  /** Quà ông già Noel đã nhận. */ gifts: string[]; gift(id: string): void; /** Bắt đầu bộ sưu tập mới. */ emptyGifts(): void;
   go(r: Room): void; setVoice(v: Voice): void; use(id: string): void; dress(o: Outfit): void;
   /** Khung cảnh bé chọn; null là chưa chọn. */ theme: Theme | null; setTheme(t: Theme): void;
   add(k: Stat, n: number): void; tick(): void; score(game: string, n: number): boolean; learn(): void;
@@ -84,7 +84,7 @@ export const useGame = create<State>()(
       theme: null, setTheme: (theme) => set({ theme }),
       full: false, setFull: (full) => set({ full }),
       play: null, open: (id) => set((s) => ({ play: id, full: !!id, room: id ? 'game' : s.room })),
-      gifts: [], gift: (id) => set((s) => (s.gifts.includes(id) ? {} : { gifts: [...s.gifts, id] })),
+      gifts: [], emptyGifts: () => set({ gifts: [] }), gift: (id) => set((s) => (s.gifts.includes(id) ? {} : { gifts: [...s.gifts, id] })),
       go: (room) => set({ room, full: false, play: null }),
       setVoice: (voice) => set({ voice }),
       use: (id) => set((s) => ({ outfit: wear(s.outfit, id) })),

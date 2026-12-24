@@ -1,5 +1,6 @@
-/** Hình 100 món quà. Món tự vẽ nằm trong khung 64 x 64; đồ mặc và món ăn lấy từ hình có sẵn. */
+/** Hình 500 món quà. Món tự vẽ nằm trong khung 64 x 64; 400 món thêm sau ở morePrizes.ts; đồ mặc và món ăn lấy từ hình có sẵn. */
 import { PRIZE_NAMES } from '../prizeNames';
+import { MORE_ART } from './morePrizes';
 import { C, E, G, P, R, star } from './draw';
 import { DRAWERS } from './generated';
 import { FOOD } from '../learn';
@@ -83,6 +84,7 @@ export const PRIZES: Record<string, Prize> = Object.fromEntries(Object.entries(P
   const g = GEAR.get(id);
   if (g) return [id, { id, name, vb: g.vb, art: g.art, gear: true }];
   if (id.startsWith('food_')) return [id, { id, name, vb: '0 0 80 60', art: FOOD[id.slice(5) as keyof typeof FOOD].art, gear: false }];
+  if (MORE_ART[id]) return [id, { id, name, vb: '-1 -1 34 34', art: MORE_ART[id], gear: false }];
   return [id, { id, name, vb: '-3 -4 70 72', art: DRAWN[id], gear: false }];
 }));
 export const giftWrap = (c: string, d: string, ribbon: string) => ({

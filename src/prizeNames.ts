@@ -1,6 +1,9 @@
+import { MORE } from './morePrizes.ts';
+
 /**
- * 100 món quà của ông già Noel: id và tên để Kem đọc lên.
+ * 500 món quà của ông già Noel: id và tên để Kem đọc lên.
  * id có dấu "_" là đồ mặc được trong tủ, "food_" là món ăn, còn lại vẽ ở art/prizes.ts.
+ * 400 món sau nằm ở morePrizes.ts.
  */
 export const PRIZE_NAMES: Record<string, string> = {
   // Xe cộ
@@ -22,7 +25,9 @@ export const PRIZE_NAMES: Record<string, string> = {
   hand_dua: 'đũa phép', hand_gau: 'gấu bông', hand_hoa: 'bó hoa', hand_micro: 'cái mi crô', hand_o: 'cái ô xinh',
   hand_tuitimdo: 'túi trái tim', hand_tuidautay: 'túi dâu tây', hand_tuimeo: 'túi mèo', hand_tuitho: 'túi thỏ', hand_tuicauvong: 'túi cầu vồng',
   back_bfly: 'cánh bướm', back_tien: 'cánh tiên', back_angel: 'cánh thiên thần', back_cape: 'áo choàng', back_vansong: 'ván lướt sóng',
+  ...Object.fromEntries(MORE.map((m) => [m.id, m.name])),
 };
 export const PRIZE_IDS = Object.keys(PRIZE_NAMES);
 /** Món hiếm: hộp vàng, pháo hoa nhiều hơn. */
-export const RARE = ['gem', 'chest', 'trophy', 'unicorn', 'rainbow', 'star', 'hat_crown', 'dress_princess', 'dress_ice', 'hand_dua', 'back_tien', 'shoes_thuytinh'];
+export const RARE = ['gem', 'chest', 'trophy', 'unicorn', 'rainbow', 'star', 'hat_crown', 'dress_princess', 'dress_ice', 'hand_dua', 'back_tien', 'shoes_thuytinh',
+  'racing-car', 'passenger-ship', 'flying-saucer', 'phoenix-bird', 'dragon', 'ringed-planet', 'shooting-star', 'mirror-ball', 'crystal-ball', 'ferris-wheel', 'roller-coaster', 'shortcake', 'violin', 't-rex', 'peacock', 'castle', 'circus-tent', 'carousel-horse', 'fountain', '1st-place-medal', 'sparkling-heart', 'princess', 'baby-angel', 'snowflake'];

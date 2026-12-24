@@ -13,7 +13,7 @@ import argparse, base64, hashlib, json, multiprocessing as mp, os, re, subproces
 ap = argparse.ArgumentParser()
 ap.add_argument('--tts', required=True); ap.add_argument('--asr', required=True)
 ap.add_argument('--work', default='/tmp/kem-clips'); ap.add_argument('--redo', action='append', default=[])
-ap.add_argument('--jobs', type=int, default=4)
+ap.add_argument('--tries', type=int, default=6); ap.add_argument('--jobs', type=int, default=4)
 A = ap.parse_args()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 VOICE, LIFT = 3, 1.06            # giọng nữ, nâng cao một chút cho giống mèo con
@@ -68,7 +68,10 @@ def make(line):
     # Từ đơn để bé học theo thì đọc chậm hơn.
     speeds = [0.75, 0.8, 0.7, 0.85] if len(line.split()) <= 3 and line[-1] not in '.!?' else SPEEDS
     # Câu nào máy nghe chưa ra thì thử thêm tốc độ khác, dấu câu khác (dấu câu làm đổi ngữ điệu cuối).
-    for text, speed in [(e, v) for e in (text, bare + '!', bare + ',', bare) for v in speeds]:
+    tries = [(e, v) for e in (text, bare + '!', bare + ',', bare) for v in speeds]
+    # Tên có từ mượn (tắc xi, mi crô) thì máy nghe viết kiểu khác, thử mãi cũng không khớp nên chỉ thử vài lần.
+    for n, (text, speed) in enumerate(tries):
+        if n >= A.tries and best[0] <= 2: break
         g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = voice, speed, 12, {'lang': 'vi'}
         o = tts.generate(text, g)
         y, sr = tidy(np.array(o.samples, dtype=np.float32), o.sample_rate), int(o.sample_rate * lift)

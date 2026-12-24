@@ -134,6 +134,8 @@ export const SOUNDS = {
   squeak: () => { const o = osc((p) => 900 + 500 * Math.sin(p * Math.PI * 3), 0.16); return make(0.16, (t, p) => o(t, p) * Math.sin(Math.PI * p) + noise() * 0.12 * Math.sin(Math.PI * p), 0.16); },
   // Pháo hoa: "đùng" trầm rồi lách tách.
   boom: () => { const o = osc((p) => lerp(120, 42, p), 1.2); let y = 0; return make(1.2, (t, p) => { y += (noise() - y) * 0.25; return (o(t, p) * 0.9 + y * 2.2) * Math.exp(-t * 11) * Math.min(1, t * 300) + (Math.random() < 0.012 ? noise() * 1.6 : 0) * Math.exp(-Math.pow((t - 0.55) * 3.2, 2)); }, 0.42); },
+  vroom: () => { const o = osc((p) => 62 + 90 * Math.min(1, p * 1.7) - 40 * Math.max(0, p - 0.6), 1.5, [1, 0.7, 0.5, 0.35, 0.25, 0.18]); return make(1.5, (t, p) => (o(t, p) * (0.8 + 0.2 * Math.sin(TAU * 28 * t)) + 0.15 * noise()) * Math.min(1, t * 12) * Math.pow(1 - p, 0.7), 0.45); },
+  beep: () => { const o = osc(() => 520, 0.5, [1, 0.6, 0.4]), q = osc(() => 655, 0.5, [1, 0.5, 0.3]); return make(0.5, (t, p) => (t % 0.25 < 0.17 ? o(t, p) + q(t, p) : 0), 0.35); },
   tada: () => sequence([[7, 0.5], [7, 0.5], [12, 1], [16, 0.5], [19, 0.5], [24, 2.5]], 0.15, false),
   lullaby: () => sequence(TWINKLE, 0.62),
   bell: () => bell(NOTE(12)),

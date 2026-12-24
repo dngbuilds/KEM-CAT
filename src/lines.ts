@@ -39,7 +39,7 @@ export const STORY = [
 ];
 
 /** Ông già Noel nói bằng giọng riêng. */
-export const SANTA_SAYS = { hello: 'Hô hô hô! Ông già Noel đến rồi!', tap: 'Bé chạm vào hộp quà nhé!', again: 'Ông còn nhiều quà lắm!', rare: 'Hô hô hô! Quà đặc biệt đây!' };
+export const SANTA_SAYS = { hello: 'Hô hô hô! Ông già Noel đến rồi!', tap: 'Bé chạm vào hộp quà nhé!', again: 'Ông còn nhiều quà lắm!', rare: 'Hô hô hô! Quà đặc biệt đây!', full: 'Bé giỏi quá! Bé đã mở đủ năm trăm món quà rồi!' };
 export const gotPrize = (id: string) => `Bé được ${PRIZE_NAMES[id]}!`;
 
 const name = (id: FoodId) => FOOD_SAY[id][0], color = (id: FoodId) => FOOD_SAY[id][1];
