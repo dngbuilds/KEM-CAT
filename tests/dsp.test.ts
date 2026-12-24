@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RATE, SpeechDetector, VOICES, changeVoice, envelope, toRate, wav, type Voice } from '../src/audio/dsp.ts';
+import { RATE, SpeechDetector, VOICES, VoiceChanger, changeVoice, envelope, toRate, wav, type Voice } from '../src/audio/dsp.ts';
 
 const tone = (hz: number, sec: number, amp = 0.2, rate = RATE) => Float32Array.from({ length: Math.round(sec * rate) }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / rate));
 const hush = (sec: number, amp = 0.001) => Float32Array.from({ length: Math.round(sec * RATE) }, () => (Math.random() - 0.5) * 2 * amp);
@@ -54,4 +54,22 @@ test('bị ngắt giữa câu thì vẫn giữ phần đã nói, tiếng gõ ng�
   assert.equal(d.flush(), null);
   feed(d, join(hush(1), tone(300, 0.1)));
   assert.equal(d.flush(), null);
+});
+
+test('nhại nhanh: bé dứt lời khoảng nửa giây là có câu, đầu câu không dính khoảng lặng', () => {
+  const x = join(hush(1), tone(300, 1), hush(1.5)), d = new SpeechDetector();
+  let at = 0, got: Float32Array | null = null;
+  for (; !got; at += 2400) got = d.push(x.slice(at, at + 2400));
+  assert.ok(at / RATE - 2 <= 0.65, `chờ ${at / RATE - 2} giây`);
+  assert.ok(got.length / RATE < 1.25, `dài ${got.length / RATE}`);
+});
+test('còn tiếng tivi nhỏ sau khi bé nói xong thì vẫn nhận ra là đã xong', () => {
+  const got = feed(new SpeechDetector(), join(hush(1), tone(300, 1), hush(2.5, 0.012)));
+  assert.ok(got.length >= 1 && got[0].length / RATE < 2, String(got.map((g) => g.length / RATE)));
+});
+test('đổi giọng từng mẩu cho kết quả như đổi cả câu', () => {
+  const x = join(tone(220, 0.8), tone(330, 0.7)), c = new VoiceChanger('cat');
+  for (let i = 0; i < x.length; i += 480) c.push(x.slice(i, i + 480));
+  const a = c.finish(), b = changeVoice(x, 'cat');
+  assert.ok(Math.abs(a.length - b.length) < 1500 && Math.abs(pitchOf(a) / pitchOf(b) - 1) < 0.03, `${a.length} ${b.length}`);
 });

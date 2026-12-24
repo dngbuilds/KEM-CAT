@@ -1,5 +1,5 @@
-import { startMic, stopMic, requestMic, hasMic, play, type Playing } from './device';
-import { FRAME_MS, RATE, SpeechDetector, changeVoice, envelope, toRate, type Voice } from './dsp';
+import { startMic, stopMic, requestMic, hasMic, openSpeaker, play, type Playing } from './device';
+import { FRAME_MS, RATE, SpeechDetector, VoiceChanger, changeVoice, envelope, toRate, type Voice } from './dsp';
 
 export type Mode = 'off' | 'listen' | 'hear' | 'talk';
 
@@ -11,7 +11,9 @@ class VoiceLoop {
   private want = false;
   private muted = 0;
   private busy = false;
-  private det = new SpeechDetector();
+  /** Câu nhại đang được làm dần trong lúc bé nói. */
+  private changer: VoiceChanger | null = null;
+  private det = new SpeechDetector(RATE, { begin: () => { this.changer = new VoiceChanger(this.kind); }, add: (x) => this.changer?.push(x) });
   private now: Playing | null = null;
   /** Lời bé đang nói dở thì có hiệu ứng chen vào; nhại lại sau khi hiệu ứng xong. */
   private held: Float32Array | null = null;
@@ -68,17 +70,18 @@ class VoiceLoop {
     if (this.busy || this.muted || !this.want) return;
     const said = this.det.push(x);
     this.onLevel(this.det.level);
-    if (said) void this.repeat(said);
+    if (said) { const c = this.changer; this.changer = null; void this.repeat(() => c?.finish(said.length) ?? changeVoice(said, this.kind)); }
     else this.set(this.det.speaking ? 'hear' : 'listen');
   }
 
-  private async repeat(said: Float32Array) {
+  private async repeat(make: () => Float32Array) {
     this.busy = true;
     stopMic();
     this.onLevel(0);
     const mine = this.cuts;
     try {
-      const x = changeVoice(said, this.kind);
+      openSpeaker().catch(() => {}); // Đổi mic sang loa mất một lúc, nên bắt đầu ngay, song song với làm nốt câu nhại.
+      const x = make();
       const env = envelope(x);
       const p = await play(x, RATE);
       this.now = p;
@@ -92,7 +95,7 @@ class VoiceLoop {
     this.onMouth(0);
     this.now = null;
     this.busy = false;
-    setTimeout(() => this.listen(), 180); // Chờ tiếng vang tắt hẳn.
+    setTimeout(() => this.listen(), 100); // Chờ tiếng vang tắt hẳn.
   }
 
   async whileMuted(f: () => Promise<Playing>): Promise<Playing> {
@@ -111,7 +114,7 @@ class VoiceLoop {
     this.rest = setTimeout(() => {
       const said = this.held;
       this.held = null;
-      if (said && this.want && !this.busy) void this.repeat(said); else void this.listen();
+      if (said && this.want && !this.busy) void this.repeat(() => changeVoice(said, this.kind)); else void this.listen();
     }, this.restMs);
   }
 }

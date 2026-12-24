@@ -8,6 +8,7 @@ let stream: AudioStream | null = null;
 let onData: ((x: Float32Array, rate: number) => void) | null = null;
 let speakerReady = false;
 let serial = 0;
+let spoken: AudioPlayer | null = null;
 const kept = new Map<string, AudioPlayer>();
 
 export async function hasMic() { return (await getRecordingPermissionsAsync()).granted; }
@@ -78,9 +79,11 @@ function ended(p: AudioPlayer, seconds: number, clean?: () => void): Playing {
 }
 
 export async function play(src: Float32Array | (() => Float32Array), rate: number, o: { key?: string; loop?: boolean } = {}): Promise<Playing> {
-  await openSpeaker();
+  const speaker = openSpeaker();
+  speaker.catch(() => {});
   const old = o.key ? kept.get(o.key) : undefined;
   if (old) {
+    await speaker;
     await old.seekTo(0);
     old.play();
     return ended(old, o.loop ? 1e6 : old.duration || 2);
@@ -90,13 +93,17 @@ export async function play(src: Float32Array | (() => Float32Array), rate: numbe
   file.writeSync(wav(x, rate));
   const p = player(file.uri);
   p.loop = !!o.loop;
+  // Trình phát nạp sẵn trong lúc chờ loa mở. Lỗi thì bỏ cả tiếng lẫn file.
+  try { await speaker; } catch (e) { p.remove(); try { file.delete(); } catch {} throw e; }
   p.play();
   if (o.key) {
     kept.set(o.key, p);
     return ended(p, o.loop ? 1e6 : x.length / rate);
   }
-  // Giọng bé: xóa ngay sau khi phát xong.
-  return ended(p, x.length / rate, () => { p.remove(); try { file.delete(); } catch {} });
+  // Giọng bé: xóa file ngay sau khi phát xong. Trình phát giữ tới câu sau, vì bỏ trình phát cuối cùng
+  // thì iOS đóng phiên âm thanh và lần mở mic kế tiếp chậm hẳn.
+  spoken?.remove(); spoken = p;
+  return ended(p, x.length / rate, () => { try { file.delete(); } catch {} });
 }
 
 /** Bản thu đã nạp, cái mới dùng nằm cuối. Chỉ giữ một ít vì mỗi cái là một trình phát của iOS. */

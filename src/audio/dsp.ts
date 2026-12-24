@@ -3,9 +3,9 @@
 export type Voice = 'mouse' | 'cat' | 'bear';
 /** pitch: cao độ, tempo: tốc độ nói. */
 export const VOICES: Record<Voice, { name: string; pitch: number; tempo: number }> = {
-  mouse: { name: 'Giọng chuột', pitch: 1.9, tempo: 1.15 },
-  cat: { name: 'Giọng mèo', pitch: 1.45, tempo: 1.08 },
-  bear: { name: 'Giọng gấu', pitch: 0.68, tempo: 0.92 },
+  mouse: { name: 'Giọng chuột', pitch: 1.9, tempo: 1.2 },
+  cat: { name: 'Giọng mèo', pitch: 1.45, tempo: 1.15 },
+  bear: { name: 'Giọng gấu', pitch: 0.68, tempo: 1 },
 };
 
 export const RATE = 24000;
@@ -31,53 +31,106 @@ export function toRate(x: Float32Array, from: number, to = RATE): Float32Array {
   return out;
 }
 
-/** Kéo dài hoặc rút ngắn mà giữ cao độ (WSOLA). factor > 1 là dài hơn. */
-export function stretch(x: Float32Array, factor: number, rate = RATE): Float32Array {
-  const win = Math.round(rate * 0.04);
-  const hop = win >> 1;
-  const seek = Math.round(rate * 0.012);
-  if (x.length < win * 2 + seek || Math.abs(factor - 1) < 0.01) return x;
-  const frames = Math.floor(((x.length - win) * factor) / hop);
-  const out = new Float32Array(frames * hop + win);
-  const w = new Float32Array(win);
-  for (let i = 0; i < win; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / win);
-  let natural = 0;
-  for (let f = 0; f < frames; f++) {
-    const ideal = Math.round((f * hop) / factor);
-    let best = Math.min(ideal, x.length - win);
-    if (f > 0 && natural + hop < x.length) {
-      let score = -Infinity;
-      const lo = Math.max(0, ideal - seek), hi = Math.min(x.length - win, ideal + seek);
-      for (let c = lo; c <= hi; c += 3) {
-        let dot = 0, en = 1e-6;
-        for (let j = 0; j < hop && natural + j < x.length; j += 5) {
-          const v = x[c + j];
-          dot += v * x[natural + j];
-          en += v * v;
-        }
-        const s = dot / Math.sqrt(en);
-        if (s > score) { score = s; best = c; }
-      }
-    }
-    if (best < 0) break;
-    const o = f * hop;
-    for (let i = 0; i < win; i++) out[o + i] += x[best + i] * w[i];
-    natural = best + hop;
+/** Mảng tự nới khi thêm dần. */
+class Growing {
+  data = new Float32Array(RATE * 2);
+  size = 0;
+  room(n: number) {
+    if (n <= this.data.length) return;
+    const more = new Float32Array(Math.max(n, this.data.length * 2));
+    more.set(this.data);
+    this.data = more;
   }
-  return out;
+  add(x: Float32Array) { this.room(this.size + x.length); this.data.set(x, this.size); this.size += x.length; }
 }
 
-/** Đổi giọng: kéo dài theo pitch rồi đọc nhanh lên, nên lời nói vẫn dễ nghe. */
-export function changeVoice(x: Float32Array, voice: Voice, rate = RATE): Float32Array {
-  const { pitch, tempo } = VOICES[voice];
-  const s = stretch(x, pitch / tempo, rate);
-  const n = Math.floor(s.length / pitch);
-  const out = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const a = i * pitch, k = Math.floor(a), f = a - k;
-    out[i] = s[k] * (1 - f) + (s[k + 1] ?? 0) * f;
+/**
+ * Đổi giọng ngay trong lúc bé đang nói: nhận từng mẩu tiếng, làm tới đâu xong tới đó,
+ * nên khi bé dứt lời thì gần như có ngay câu nhại. Trên iPhone máy ảo JavaScript không có JIT,
+ * làm cả câu một lượt sau khi bé nói xong sẽ phải chờ thấy rõ.
+ *
+ * Cách làm: kéo dài mà giữ cao độ (WSOLA), rồi đọc nhanh lên đúng bằng độ cao cần đổi.
+ */
+export class VoiceChanger {
+  private x = new Growing();
+  private s = new Growing();
+  private out = new Growing();
+  private frames = 0;
+  private natural = 0;
+  private pitch: number;
+  private tempo: number;
+  private factor: number;
+  private rate: number;
+  private win: number;
+  private seek: number;
+  private w: Float32Array;
+
+  constructor(voice: Voice, rate = RATE) {
+    const { pitch, tempo } = VOICES[voice];
+    this.pitch = pitch; this.tempo = tempo; this.factor = pitch / tempo; this.rate = rate;
+    const win = this.win = Math.round(rate * 0.02) * 2;
+    this.seek = Math.round(rate * 0.012);
+    this.w = Float32Array.from({ length: win }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / win));
   }
-  return normalize(out, rate);
+
+  push(chunk: Float32Array) { this.x.add(chunk); this.run(false); }
+
+  /** Lấy câu đã đổi giọng, tính tới mẫu thứ n của tiếng vào (bỏ khoảng lặng ở cuối). */
+  finish(n = this.x.size): Float32Array {
+    this.run(true);
+    const end = Math.min(this.out.size, Math.floor(Math.min(n, this.x.size) / this.tempo));
+    return normalize(this.out.data.slice(0, end), this.rate);
+  }
+
+  private run(last: boolean) {
+    const { win, seek, factor, w } = this, hop = win >> 1, size = this.x.size;
+    for (;;) {
+      const ideal = Math.round((this.frames * hop) / factor);
+      if (last ? ideal + win > size : ideal + seek + win > size || this.natural + hop > size) break;
+      const best = this.frames ? this.match(ideal, size) : 0;
+      const x = this.x.data, o = this.frames * hop;
+      this.s.room(o + win);
+      const s = this.s.data;
+      for (let i = 0; i < win; i++) s[o + i] += x[best + i] * w[i];
+      this.natural = best + hop;
+      this.frames++;
+    }
+    // Phần chưa bị khung sau chồng lên thì đã xong, đọc nhanh lên luôn.
+    const ready = this.frames * hop, s = this.s.data, { pitch, out } = this, count = Math.max(out.size, Math.floor((ready - 1) / pitch));
+    out.room(count);
+    const y = out.data;
+    for (let i = out.size; i < count; i++) {
+      const a = i * pitch, k = Math.floor(a), f = a - k;
+      y[i] = s[k] * (1 - f) + s[k + 1] * f;
+    }
+    out.size = count;
+  }
+
+  /** Tìm chỗ nối khớp sóng nhất quanh vị trí cần lấy: dò thưa trước, rồi dò kỹ quanh chỗ tốt nhất. */
+  private match(ideal: number, size: number): number {
+    const x = this.x.data, from = this.natural, hop = this.win >> 1, lo = Math.max(0, ideal - this.seek), hi = Math.min(size - this.win, ideal + this.seek);
+    if (from + hop > size) return Math.min(ideal, size - this.win);
+    let best = Math.min(ideal, hi), top = -Infinity;
+    const scan = (a: number, b: number, step: number, skip: number) => {
+      top = -Infinity;
+      for (let c = a; c <= b; c += step) {
+        let dot = 0, en = 1e-6;
+        for (let j = 0; j < hop; j += skip) { const v = x[c + j]; dot += v * x[from + j]; en += v * v; }
+        const score = dot / Math.sqrt(en);
+        if (score > top) { top = score; best = c; }
+      }
+    };
+    scan(lo, hi, 6, 10);
+    scan(Math.max(lo, best - 4), Math.min(hi, best + 4), 2, 5);
+    return best;
+  }
+}
+
+/** Đổi giọng cả câu một lượt. */
+export function changeVoice(x: Float32Array, voice: Voice, rate = RATE): Float32Array {
+  const c = new VoiceChanger(voice, rate);
+  c.push(x);
+  return c.finish();
 }
 
 /** Tăng âm lượng vừa phải (mic iOS thu khá nhỏ) và làm mềm hai đầu. */
@@ -122,7 +175,8 @@ export function wav(x: Float32Array, rate = RATE): Uint8Array {
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
   str(36, 'data'); v.setUint32(40, x.length * 2, true);
-  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  const pcm = new Int16Array(b, 44);
+  for (let i = 0; i < x.length; i++) { const s = x[i]; pcm[i] = (s > 1 ? 1 : s < -1 ? -1 : s) * 32767; }
   return new Uint8Array(b);
 }
 
@@ -138,6 +192,9 @@ function join(parts: Float32Array[], n: number): Float32Array {
   return out;
 }
 
+/** Nhận tiếng bé ngay trong lúc nói. */
+export type Sink = { begin(): void; add(x: Float32Array): void };
+
 /**
  * Nghe từng đoạn nhỏ từ mic, tự nhận ra lúc bé bắt đầu và ngừng nói.
  * Chỉ giữ âm thanh trong bộ nhớ, và bỏ đi ngay khi trả kết quả.
@@ -145,23 +202,31 @@ function join(parts: Float32Array[], n: number): Float32Array {
 export class SpeechDetector {
   private noise = 0.004;
   private pre: Float32Array[] = [];
-  private preLen = 0;
+  private preE: number[] = [];
   private take: Float32Array[] = [];
   private takeLen = 0;
   private loud = 0;
   private quiet = 0;
+  private back = 0;
   private hot = 0;
+  /** Tiếng to nhất và mức nền ước lượng trong câu đang nói. */
+  private top = 0;
+  private floor = 0;
+  /** Chỗ nhỏ nhất trong lúc bé im: đó là tiếng nền thật của phòng. */
+  private hushed = 1;
   speaking = false;
   level = 0;
 
   private rate: number;
-  private o = { preRoll: 0.3, endSilence: 0.65, minSpeech: 0.16, maxTake: 9 };
+  private sink?: Sink;
+  /** endSilence: bé im chừng này là coi như nói xong. Ngắn hơn 0,5 thì hay cắt đôi câu ở chỗ bé ngắt hơi (đã thử với 100 câu). */
+  private o = { preRoll: 0.3, endSilence: 0.5, minSpeech: 0.16, maxTake: 9, tail: 0.16 };
 
-  constructor(rate = RATE) { this.rate = rate; }
+  constructor(rate = RATE, sink?: Sink) { this.rate = rate; this.sink = sink; }
 
   reset() {
-    this.pre = []; this.preLen = 0; this.take = []; this.takeLen = 0;
-    this.loud = 0; this.quiet = 0; this.hot = 0; this.speaking = false; this.level = 0;
+    this.pre = []; this.preE = []; this.take = []; this.takeLen = 0;
+    this.loud = 0; this.quiet = 0; this.back = 0; this.hot = 0; this.top = 0; this.speaking = false; this.level = 0;
   }
 
   /** Bị ngắt giữa chừng (sắp phát hiệu ứng): trả về phần bé đã nói nếu đủ dài. */
@@ -181,13 +246,27 @@ export class SpeechDetector {
     return null;
   }
 
+  private keep(f: Float32Array) { this.take.push(f); this.takeLen += f.length; this.sink?.add(f); }
+
+  /** Bắt đầu câu: lấy lại phần đầu vừa qua, nhưng bỏ khoảng lặng trước tiếng đầu tiên để khi nhại không bị trễ. */
+  private begin(on: number) {
+    let from = this.pre.length, gap = 0;
+    const faint = Math.max(on * 0.3, this.noise * 1.6);
+    for (let i = this.pre.length - 1; i >= 0 && gap < 3; i--) { if (this.preE[i] > faint) { from = i; gap = 0; } else gap++; }
+    this.speaking = true; this.sink?.begin();
+    this.loud = this.hot; this.quiet = 0; this.back = 0; this.hot = 0; this.floor = this.noise; this.top = Math.max(...this.preE); this.hushed = 1;
+    this.take = []; this.takeLen = 0;
+    for (const f of this.pre.slice(Math.max(0, from - 2))) this.keep(f);
+    this.pre = []; this.preE = [];
+  }
+
   private frame(f: Float32Array): Float32Array | null {
     const e = rms(f), t = f.length / this.rate;
-    const on = Math.max(0.006, this.noise * 3.2), off = on * 0.55;
+    const on = Math.max(0.006, this.noise * 3.2);
     this.level = Math.min(1, e / (on * 5));
     if (!this.speaking) {
-      this.pre.push(f); this.preLen += f.length;
-      while (this.preLen - this.pre[0].length > this.o.preRoll * this.rate) this.preLen -= this.pre.shift()!.length;
+      this.pre.push(f); this.preE.push(e);
+      while (this.pre.length * t > this.o.preRoll + 0.001) { this.pre.shift(); this.preE.shift(); }
       if (e > on) this.hot += t;
       else {
         this.hot = Math.max(0, this.hot - t);
@@ -195,23 +274,27 @@ export class SpeechDetector {
       }
       // Tiếng ồn đều (quạt, tivi) không được làm mèo nghe mãi.
       if (e > on) this.noise += (Math.min(e, 0.05) - this.noise) * 0.004;
-      if (this.hot >= 0.06) {
-        this.speaking = true;
-        this.take = this.pre; this.takeLen = this.preLen; this.pre = []; this.preLen = 0;
-        this.loud = this.hot; this.quiet = 0; this.hot = 0;
-      }
+      if (this.hot >= 0.06) this.begin(on);
       return null;
     }
-    this.take.push(f); this.takeLen += f.length;
-    if (e > off) { this.loud += t; this.quiet = 0; } else this.quiet += t;
+    this.keep(f);
+    this.top = Math.max(this.top * 0.998, e);
+    this.floor = e < this.floor ? e : this.floor * 1.01;
+    // Im là nhỏ hơn hẳn giọng bé vừa nói, hoặc chỉ còn tiếng nền đều đều, chứ không cần im phăng phắc.
+    const off = Math.max(on * 0.55, this.top * 0.07, Math.min(this.floor * 1.8, 0.05));
+    if (e > off) {
+      this.loud += t; this.back += t;
+      if (this.back >= 0.06) { this.quiet = 0; this.hushed = 1; } else this.quiet += t; // Một tiếng lách cách không tính là nói tiếp.
+    } else { this.back = 0; this.quiet += t; this.hushed = Math.min(this.hushed, e); }
     const full = this.takeLen > this.o.maxTake * this.rate;
     if (this.quiet < this.o.endSilence && !full) return null;
     const enough = this.loud >= this.o.minSpeech;
     const parts = this.take, len = this.takeLen, quiet = this.quiet;
     if (full) this.noise = Math.min(0.03, Math.max(this.noise, e * 0.5));
+    else this.noise = Math.max(this.noise, Math.min(0.03, this.hushed)); // Quạt, tivi vừa bật: nhớ luôn, đừng nhại nó.
     this.reset();
     if (!enough) return null;
-    const cut = Math.max(0, len - Math.round(Math.max(0, quiet - 0.12) * this.rate));
+    const cut = Math.max(0, len - Math.round(Math.max(0, quiet - this.o.tail) * this.rate));
     return join(parts, cut);
   }
 }
