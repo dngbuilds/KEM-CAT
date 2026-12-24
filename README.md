@@ -11,6 +11,10 @@ npx expo start
 
 Cài **Expo Go** từ App Store rồi quét mã QR (điện thoại và máy tính cùng mạng Wi-Fi). Toàn bộ thư viện đều có sẵn trong Expo Go nên chưa cần tài khoản Apple Developer.
 
+## Mở mà không cần máy tính
+
+Mỗi lần nhánh `main` đổi, GitHub Actions chạy `tools/publish-expo.sh` để đưa bản mới lên Expo. Trên iPhone hoặc iPad, mở Expo Go, đăng nhập đúng tài khoản Expo sở hữu dự án rồi chọn Mướp. GitHub cần khoá `EXPO_TOKEN` trong Settings > Secrets and variables > Actions.
+
 ## Các lệnh khác
 
 | Lệnh | Việc |
